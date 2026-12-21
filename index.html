@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festive Stock Planner</title>
+<meta name="claude:search" content="A free tool for small online sellers in India that shows how demand for 19 product categories jumps during Big Billion Days, Great Indian Festival and Diwali, using five years of Google Trends data. A stock planner runs thousands of simulated festive seasons to recommend how much stock to order, when to order it and the chance of selling out. Map-like design with weekly demand charts, a category leaderboard and a method page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e9efe9);--mute:light-dark(#4b5d66,#9fb2ba);--sea:light-dark(#bfe3ee,#2a5d70);--seaink:light-dark(#2d6d82,#8fd0e3);--brown:light-dark(#a8551b,#e0925a);--mag:light-dark(#d6127e,#ff5fb0);--panel:light-dark(#ffffff,#122833);--line:light-dark(#d9dccd,#244150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(30px,4.4vw,48px)}h3{font-size:20px;line-height:1.2}
+a{color:var(--seaink)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px max(5vw,16px)}
+nav b{font-weight:800;font-size:18px;margin-right:auto}
+nav a{color:var(--bg);text-decoration:none;font-weight:600;padding:10px 4px}
+nav a:hover{text-decoration:underline}
+</style>
+<nav aria-label="Sections"><b>Festive Stock Planner</b><a href="#explorer">Demand explorer</a><a href="#planner">Stock planner</a><a href="#method">How it works</a></nav>
+
+<style>
+#explorer{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){#explorer{grid-template-columns:minmax(0,1fr)}}
+.legend{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.legend h1{font-size:clamp(30px,3.6vw,44px)}
+.kicker{font-weight:600;color:var(--brown);margin:0 0 6px}
+label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+select,input[type=number],input[type=date],input[type=text]{width:100%;min-height:44px;padding:8px 10px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--mag)}
+.yrs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
+.yrs i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--brown)}
+.chartbox{position:relative}
+.chartbox svg{display:block;width:100%;height:clamp(300px,46vw,520px)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:14px;white-space:nowrap;opacity:0;transform:translate(-50%,-110%)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:middle;background:var(--sea)}
+.key span.d::before{width:3px;height:14px;background:var(--mag)}
+.key span.l::before{height:3px;background:var(--brown)}
+.cta{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:10px 16px;border-radius:6px;background:var(--mag);color:#fff;font-weight:800;text-decoration:none;border:0;cursor:pointer}
+</style>
+<section class="band"><div class="wrap" id="explorer">
+  <div class="legend">
+    <p class="kicker">Demand explorer · India, 2022–2026</p>
+    <h1 id="ex-title">How festive demand moves</h1>
+    <p id="ex-sub" class="mute small">Pick a category to see how Google searches for it rise during the big online sales and in the run-up to Diwali.</p>
+    <label class="f" for="cat">Category</label>
+    <select id="cat"></select>
+    <div class="stats">
+      <div class="stat"><b id="s-sale">–</b><span>sale weeks vs normal</span></div>
+      <div class="stat"><b id="s-run">–</b><span>sale end to Diwali</span></div>
+      <div class="stat hot"><b id="s-peak">–</b><span>peak week</span></div>
+    </div>
+    <p class="small mute" style="margin:0 0 6px">Peak jump in each season</p>
+    <div class="yrs" id="yrs"></div>
+    <a class="cta" href="#planner" id="to-plan">Plan stock for this category</a>
+  </div>
+  <div>
+    <div class="chartbox" id="cbox"><svg id="chart" role="img" aria-label="Weekly search interest chart"></svg><div class="tip" id="tip"></div></div>
+    <div class="key"><span>Sale season (sale start to Diwali)</span><span class="d">Diwali</span><span class="l">Weekly search interest (0–100, Google Trends)</span></div>
+    <p class="small mute">Search interest shows how many people are looking, not exact sales. 100 is that term's busiest week in the five years. Data pulled 21 Dec 2026.</p>
+  </div>
+</div></section>
+
+<style>
+#board{background:var(--sea);color:light-dark(#13242e,#e9efe9)}
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:20px 0 32px}
+.find{background:var(--panel);border-radius:8px;padding:18px}
+.find b{display:block;font-size:34px;font-weight:800;color:var(--mag);line-height:1.1}
+.sort{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sort button{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.sort button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 64px;gap:12px;align-items:center;background:var(--panel);border:0;border-radius:6px;padding:8px 12px;text-align:left;cursor:pointer;min-height:44px}
+.row:hover{outline:2px solid var(--brown)}
+.row .bar{height:14px;border-radius:0 4px 4px 0;background:var(--brown)}
+.row .bar.dip{background:var(--mute)}
+.row .v{font-weight:800;text-align:right}
+.row small{display:block;font-size:13px;color:var(--mute)}
+</style>
+<section class="band" id="board"><div class="wrap">
+  <h2 id="b-title">Which categories jump the most</h2>
+  <p style="max-width:70ch">Each bar is the typical (median) jump in searches across five festive seasons, compared with the summer weeks before each sale. Click a category to see its chart.</p>
+  <div class="finds" id="finds"></div>
+  <div class="sort" role="group" aria-label="Sort by">
+    <button type="button" id="by-peak" aria-pressed="true">Sort by peak week</button>
+    <button type="button" id="by-sale" aria-pressed="false">Sort by sale weeks</button>
+    <button type="button" id="by-run" aria-pressed="false">Sort by Diwali run-up</button>
+  </div>
+  <div class="rows" id="rows"></div>
+</div></section>
+
+<style>
+#plan{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){#plan{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 16px 16px;margin:0 0 14px;background:var(--panel)}
+legend{font-weight:800;padding:0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px;text-align:center}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg input:checked+span{font-weight:800}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg label:has(input:focus-visible){outline:3px solid var(--mag)}
+.answer{background:var(--ink);color:var(--bg);border-radius:8px;padding:clamp(18px,3vw,28px)}
+.answer .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px;margin:14px 0}
+.answer .big b{display:block;font-size:clamp(34px,4.6vw,52px);font-weight:800;line-height:1}
+.answer .big b.m{color:light-dark(#ff6cb8,#ff6cb8)}
+.answer .big span{font-size:14px;opacity:.85}
+.answer p{margin:.4em 0;max-width:70ch}
+.warn{background:var(--mag);color:#fff;border-radius:6px;padding:8px 12px;font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:18px}
+.card svg{display:block;width:100%;height:240px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr.rec td{font-weight:800;color:var(--mag)}
+.wk{display:grid;gap:6px}
+.wkr{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px}
+.wkr .t{position:relative;height:18px}
+.wkr .t i{position:absolute;top:4px;height:10px;border-radius:5px;background:var(--sea)}
+.wkr .t u{position:absolute;top:0;width:3px;height:18px;background:var(--brown);text-decoration:none}
+.wkr span:last-child{text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ghost{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section class="band" id="planner"><div class="wrap">
+  <h2>How much stock should you order?</h2>
+  <p style="max-width:70ch">Enter your product's numbers. The planner plays out 4,000 possible festive seasons, each built from a real season in the data above plus normal week-to-week randomness, and finds the order size that earns you the most on average.</p>
+  <p class="small mute">The starting values are an example product, not real seller data. Your inputs are remembered in this browser.</p>
+  <div id="plan">
+  <form id="pform" onsubmit="return false">
+    <fieldset><legend>Your product</legend>
+      <label class="f" for="p-name">Product name</label>
+      <input type="text" id="p-name" value="Air fryer 4.5 L">
+      <label class="f" for="p-cat">Closest category (sets the festive jump)</label>
+      <select id="p-cat"></select>
+      <div class="two">
+        <div><label class="f" for="p-cost">Cost per unit (₹)</label><input type="number" id="p-cost" min="0" step="1" value="2800"></div>
+        <div><label class="f" for="p-price">Selling price (₹)</label><input type="number" id="p-price" min="0" step="1" value="3999"></div>
+      </div>
+      <label class="f" for="p-loss">Loss on each unsold unit (% of cost)</label>
+      <input type="number" id="p-loss" min="0" max="100" step="1" value="25">
+      <p class="hint">What you lose on leftovers: clearance discounts, storage, ageing stock.</p>
+    </fieldset>
+    <fieldset><legend>Your normal sales</legend>
+      <label class="f" for="p-base">Units sold in a normal week</label>
+      <input type="number" id="p-base" min="0" step="1" value="40">
+      <p class="f" style="margin-bottom:6px" id="var-l">How much a normal week varies</p>
+      <div class="seg" role="radiogroup" aria-labelledby="var-l">
+        <label><input type="radio" name="var" id="v-low" value="0.2"><span>Steady</span></label>
+        <label><input type="radio" name="var" id="v-med" value="0.35" checked><span>Some ups and downs</span></label>
+        <label><input type="radio" name="var" id="v-high" value="0.5"><span>Very jumpy</span></label>
+      </div>
+      <label class="f" for="p-stock">Stock you already have</label>
+      <input type="number" id="p-stock" min="0" step="1" value="60">
+    </fieldset>
+    <fieldset><legend>The festive jump</legend>
+      <p class="f" style="margin-bottom:6px" id="src-l">Base the jump on</p>
+      <div class="seg" role="radiogroup" aria-labelledby="src-l">
+        <label><input type="radio" name="src" id="src-mkt" value="mkt" checked><span>Market data</span></label>
+        <label><input type="radio" name="src" id="src-own" value="own"><span>My own past sales</span></label>
+      </div>
+      <div id="mkt-box">
+        <label class="f" for="p-amp">My sales swing harder than searches by</label>
+        <input type="number" id="p-amp" min="0.5" max="3" step="0.1" value="1">
+        <p class="hint">1 means your sales jump exactly as much as searches. Deals often turn searches into sales at a higher rate, so if you know last year's sales jumped more, raise this.</p>
+      </div>
+      <div id="own-box" hidden>
+        <div class="two">
+          <div><label class="f" for="p-osale">Sale weeks (× normal)</label><input type="number" id="p-osale" min="0" step="0.1" value="2"></div>
+          <div><label class="f" for="p-orun">Until Diwali (× normal)</label><input type="number" id="p-orun" min="0" step="0.1" value="1.5"></div>
+        </div>
+        <p class="hint">From last year: how many times a normal week you sold in the two sale weeks, and in the weeks after until Diwali.</p>
+      </div>
+    </fieldset>
+    <fieldset><legend>Dates</legend>
+      <div class="two">
+        <div><label class="f" for="p-sale">Sale starts</label><input type="date" id="p-sale" value="2027-09-28"></div>
+        <div><label class="f" for="p-diwali">Diwali</label><input type="date" id="p-diwali" value="2027-10-29"></div>
+      </div>
+      <p class="hint">Diwali 2027 is on 29 October. The 2027 sale dates aren't announced yet; in the last five years the big sales began 27–35 days before Diwali, so 28 Sep is an estimate. Change it once dates are out.</p>
+      <div class="two">
+        <div><label class="f" for="p-lead">Supplier delivery time (days)</label><input type="number" id="p-lead" min="0" step="1" value="21"></div>
+        <div><label class="f" for="p-buf">Time to reach the warehouse (days)</label><input type="number" id="p-buf" min="0" step="1" value="7"></div>
+      </div>
+    </fieldset>
+  </form>
+
+  <div>
+    <div class="answer" aria-live="polite">
+      <p class="small" style="opacity:.85;margin:0" id="a-for">Plan for</p>
+      <div class="big">
+        <div><b class="m" id="a-order">–</b><span>units to order now</span></div>
+        <div><b id="a-by">–</b><span>order by this date</span></div>
+        <div><b id="a-risk">–</b><span>chance of selling out</span></div>
+      </div>
+      <p id="a-say"></p>
+      <p id="a-warn" class="warn" hidden></p>
+      <div class="btns"><button type="button" class="ghost" id="copy">Copy plan as text</button><button type="button" class="ghost" id="reset">Reset to example</button></div>
+    </div>
+
+    <div class="card">
+      <h3>Compare three ways to stock up</h3>
+      <div class="scroll"><table class="stack" id="cmp"><thead><tr><th>Approach</th><th>Total stock</th><th>Chance of selling out</th><th>Units left over</th><th>Average profit</th></tr></thead><tbody></tbody></table></div>
+      <p class="small mute">Profit counts sales minus cost of all stock, plus what you get back on leftovers. Averages over 4,000 simulated seasons.</p>
+    </div>
+
+    <div class="card">
+      <h3>How much the season could sell</h3>
+      <svg id="hist" role="img" aria-label="Spread of total festive demand across simulated seasons"></svg>
+      <div class="key"><span>Simulated seasons</span><span class="d">Recommended stock</span><span class="l">Stock if sales stayed normal</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Week by week</h3>
+      <p class="small mute" style="margin-top:0">The bar spans the likely range (8 in 10 seasons land inside it); the line is the typical week.</p>
+      <div class="wk" id="weeks"></div>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<style>
+#method{background:var(--panel);border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.cols p,.cols li{max-width:70ch}
+#method h3{margin-top:18px}
+footer{padding:24px max(5vw,16px);background:var(--ink);color:var(--bg);font-size:14px}
+footer a{color:var(--bg)}
+</style>
+<section class="band" id="method"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="cols">
+    <div>
+      <h3>Why this matters</h3>
+      <p>India's online festive season is the biggest sales moment of the year. Redseer estimates it reached about $14 billion in sales in 2024 (+12%), and projected ₹1.15 lakh crore or more for 2025. For a small seller, getting stock wrong at this point means either selling out at the peak or sitting on unsold units for months.</p>
+      <h3>Where the demand data comes from</h3>
+      <p>Weekly Google Trends search interest in India (web search, all categories) for 22 shopping terms, Dec 2021 to Dec 2026, pulled on 21 December 2026. Each term is scaled 0–100 on its own, so the chart shows each category's shape over time, not how big one category is next to another.</p>
+      <h3>How the jumps are measured</h3>
+      <p>For each season, the "normal" level is the median of the 12 weeks that end a month before the sale starts (roughly June to August). Then:</p>
+      <ul>
+        <li><b>Sale weeks</b>: the average of the first two weeks from the sale start, divided by normal.</li>
+        <li><b>Sale end to Diwali</b>: the average of the remaining weeks up to and including Diwali week.</li>
+        <li><b>Peak week</b>: the highest single week from one week before the sale to one week after Diwali.</li>
+      </ul>
+      <p>The headline number for each category is the median across the five seasons, so one odd year can't skew it.</p>
+      <h3>Cleaning the data</h3>
+      <p>Three terms (smartwatch, sneakers and lehenga) were dropped. Their data shows sudden multi-week jumps of up to 15× that appear at exactly the same weeks in all three unrelated terms (March 2025 and September 2025), which points to a data glitch rather than real demand. Two weeks in February 2026 where home décor, toys and cookware spiked together, far from any sale, were smoothed using the weeks on either side.</p>
+    </div>
+    <div>
+      <h3>How the planner decides</h3>
+      <p>This is the classic "newsvendor" problem from operations research: you must choose a stock level before you know demand. Running out costs you the profit on a lost sale (price − cost). Over-stocking costs you the loss on each leftover unit. The best stock level is the point where the chance of selling out equals:</p>
+      <p style="font-weight:800">loss on a leftover ÷ (loss on a leftover + profit on a sale)</p>
+      <p>To get the spread of possible demand, each of 4,000 simulated seasons picks one of the five real seasons for that category at random, nudges it slightly (so the result isn't stuck on exactly five shapes) and then draws each week's sales with the week-to-week variation you chose. The recommended order is the stock level that maximises average profit, minus the stock you already hold. The order-by date is the sale start minus supplier delivery time and the time to get stock into the warehouse.</p>
+      <h3>Limits to keep in mind</h3>
+      <ul>
+        <li>Searches aren't sales. Search interest tells you when and how much people look; a seller's own sales may jump more or less. Use "my sales swing harder than searches" or your own past numbers if you have them.</li>
+        <li>Google Trends is sampled, so small terms can wobble from week to week.</li>
+        <li>The planner covers the festive window only (sale start to Diwali week), not restocking during the season.</li>
+        <li>It assumes no stock-outs from the supplier and one order before the season.</li>
+      </ul>
+      <h3>Sale seasons used</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Season</th><th>Big sales start</th><th>Diwali</th></tr></thead><tbody id="seas"></tbody></table></div>
+      <h3>Sources</h3>
+      <ul class="small">
+        <li><a href="https://trends.google.com/trends/explore?geo=IN&q=gift%20hamper">Google Trends, India</a></li>
+        <li><a href="https://www.fonearena.com/blog/374220/flipkart-big-billion-days-2022-date-deals-offers.html">Big Billion Days 2022: 23–30 Sep</a></li>
+        <li><a href="https://business-standard.com/companies/news/flipkart-to-host-its-big-billion-days-sale-event-from-october-8-123092801262_1.html">Big Billion Days 2023: 8–15 Oct</a></li>
+        <li><a href="https://www.fonearena.com/blog/?p=435258">Big Billion Days 2024: 27 Sep – 6 Oct</a></li>
+        <li><a href="https://gadgets.beebom.com/news/flipkart-big-billion-days-2025-sale-date-announced">Big Billion Days 2025: from 23 Sep</a></li>
+        <li><a href="https://www.fonearena.com/blog/492423/flipkart-big-billion-days-sale-2026-date.html">Big Billion Days 2026: from 9 Oct</a></li>
+        <li><a href="https://www.drikpanchang.com/hindu-festivals/diwali/diwali.html">Diwali dates (Drik Panchang)</a></li>
+        <li><a href="https://www.business-standard.com/industry/news/festive-sales-boost-e-commerce-to-14-bn-gmv-as-tier-ii-cities-lead-growth-124111401018_1.html">Redseer: 2024 festive e-commerce ~$14 bn, +12%</a></li>
+        <li><a href="https://redseer.com/reports/festive-season-2025-what-to-expect-what-to-action/">Redseer: 2025 festive outlook, ₹1.15 lakh crore+</a></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+<footer>Festive Stock Planner · built by Samarth Agarwal · demand data from Google Trends, pulled 21 Dec 2026. Not financial advice; a planning aid.</footer>
+
+<script id="data" type="application/json">{"start":"2021-12-19","n":262,"pulled":"2026-12-21","seasons":[{"y":"2022","sale":"2022-09-23","diwali":"2022-10-24","si":39,"di":44},{"y":"2023","sale":"2023-10-08","diwali":"2023-11-12","si":94,"di":99},{"y":"2024","sale":"2024-09-27","diwali":"2024-10-31","si":144,"di":149},{"y":"2025","sale":"2025-09-23","diwali":"2025-10-20","si":196,"di":200},{"y":"2026","sale":"2026-10-09","diwali":"2026-11-08","si":250,"di":255}],"cats":[{"id":"smartphone","name":"Smartphones","group":"Electronics","term":"smartphone","w":[66,82,93,74,70,66,63,67,71,68,65,67,85,85,74,73,67,70,70,69,67,63,65,62,63,61,61,57,62,59,63,58,58,64,62,56,59,59,60,70,66,65,61,64,58,51,48,51,46,51,54,51,51,57,56,51,52,49,46,50,51,55,52,54,59,60,64,58,56,52,50,50,48,51,50,57,57,59,60,63,67,58,53,56,66,100,89,93,88,77,72,72,71,78,70,58,55,51,60,50,41,45,45,56,46,49,50,59,51,47,48,44,43,45,44,44,49,40,40,38,39,39,45,38,37,39,39,41,38,41,42,44,41,45,47,44,41,43,40,42,44,43,47,48,70,57,47,46,49,50,46,45,47,42,49,46,47,43,47,44,47,52,45,43,44,43,43,45,41,41,36,39,38,37,37,40,36,42,37,41,42,53,41,45,45,57,52,47,47,49,50,43,46,40,43,43,55,48,43,43,44,43,47,50,44,65,79,69,54,50,48,50,55,58,65,57,56,61,55,57,53,50,48,46,50,51,50,50,50,48,54,57,58,55,52,61,56,69,47,47,49,55,64,54,55,63,54,57,52,47,60,52,46,43,46,45,42,39,41,41,40,44],"seasons":[{"y":"2022","sale":1.106,"run":1.008,"peak":1.138},{"y":"2023","sale":0.962,"run":0.812,"peak":1.173},{"y":"2024","sale":1.512,"run":1.143,"peak":1.667},{"y":"2025","sale":1.096,"run":0.922,"peak":1.17},{"y":"2026","sale":1.018,"run":0.818,"peak":1.091}],"sale":1.096,"run":0.922,"peak":1.17,"glitch":[]},{"id":"earbuds","name":"Earbuds","group":"Electronics","term":"earbuds","w":[38,38,50,56,52,48,48,49,49,49,49,45,49,47,43,45,46,44,43,53,53,54,54,53,52,57,56,54,55,59,58,55,59,64,54,54,52,51,56,77,82,65,58,63,61,52,54,57,54,58,54,59,62,62,61,59,64,65,64,63,67,64,62,62,60,62,58,59,55,53,57,60,57,57,57,66,70,68,68,72,74,74,73,72,73,78,69,66,68,63,63,61,64,78,100,74,64,63,67,65,62,63,66,69,68,68,66,69,71,65,57,67,58,58,61,61,59,59,58,58,58,56,57,62,66,61,59,64,58,64,67,63,68,70,80,74,64,72,70,71,69,70,65,66,96,91,78,69,67,73,64,61,56,61,63,61,59,62,59,65,67,60,59,62,60,60,56,60,58,62,54,57,53,52,53,61,60,63,58,57,65,63,61,69,68,73,75,64,66,72,70,65,63,65,65,62,91,72,67,67,64,65,68,72,70,74,76,74,76,71,70,73,71,73,72,74,83,80,69,74,81,70,65,64,64,62,61,63,64,66,68,75,88,74,72,70,74,88,97,69,79,86,90,82,80,92,85,82,73,78,92,86,78,72,78,74,68,71,79,77,66,74],"seasons":[{"y":"2022","sale":1.432,"run":1.113,"peak":1.477},{"y":"2023","sale":1.208,"run":0.899,"peak":1.389},{"y":"2024","sale":1.355,"run":1.04,"peak":1.391},{"y":"2025","sale":1.216,"run":0.985,"peak":1.358},{"y":"2026","sale":1.099,"run":0.932,"peak":1.136}],"sale":1.216,"run":0.985,"peak":1.389,"glitch":[]},{"id":"laptop","name":"Laptops","group":"Electronics","term":"laptop","w":[71,69,87,87,95,81,85,77,78,72,74,71,68,70,64,68,63,65,64,65,65,65,67,68,68,67,74,72,70,69,76,71,72,74,72,71,68,66,74,82,76,76,66,75,65,64,65,73,62,63,61,63,63,64,62,61,66,64,62,58,61,64,64,62,64,68,67,65,64,61,61,67,62,59,62,67,71,72,75,72,74,79,78,80,87,82,76,75,72,69,68,70,71,73,81,66,66,65,64,65,60,62,63,68,61,64,67,70,65,67,66,65,58,66,64,64,65,67,65,64,66,62,65,66,66,63,66,70,61,67,68,69,78,78,79,75,74,75,78,73,74,73,73,75,85,81,69,70,72,71,64,67,70,68,65,67,65,65,62,70,67,68,65,66,67,65,77,88,88,83,66,64,66,65,64,66,66,73,73,72,74,79,76,80,80,81,84,79,77,81,78,76,80,75,73,78,92,92,85,84,74,71,73,76,76,75,74,76,71,72,71,81,74,76,74,72,78,78,75,73,76,77,73,73,73,72,69,71,73,72,77,82,88,84,82,82,84,95,85,87,92,96,100,98,91,95,88,90,83,85,93,91,87,82,85,82,80,84,78,79,76,73],"seasons":[{"y":"2022","sale":1.105,"run":0.986,"peak":1.147},{"y":"2023","sale":0.974,"run":0.861,"peak":1.073},{"y":"2024","sale":1.114,"run":0.946,"peak":1.141},{"y":"2025","sale":1.165,"run":1.025,"peak":1.165},{"y":"2026","sale":1.005,"run":0.918,"peak":1.016}],"sale":1.105,"run":0.946,"peak":1.141,"glitch":[]},{"id":"smart tv","name":"Smart TVs","group":"Electronics","term":"smart tv","w":[53,58,64,71,72,75,67,61,62,57,58,55,61,59,56,53,54,51,51,59,54,55,55,55,54,51,55,54,57,57,63,55,57,69,68,59,63,59,59,82,88,83,77,100,90,61,58,57,64,53,53,51,57,63,55,53,57,61,50,51,50,51,50,58,55,59,60,56,51,52,49,54,51,49,51,55,54,55,55,55,58,61,59,55,59,62,65,58,59,54,55,58,60,73,88,69,68,68,92,82,60,56,51,55,47,56,49,55,60,48,41,40,36,41,39,40,41,46,46,45,48,43,41,44,41,41,44,43,40,41,46,42,46,45,49,44,45,46,52,50,50,45,45,46,65,64,59,51,61,84,55,44,42,43,38,41,41,44,45,43,47,43,39,39,39,42,43,42,54,47,46,43,41,41,40,47,43,43,40,41,45,42,43,44,42,45,43,41,42,48,54,43,44,44,39,43,76,72,57,70,69,49,48,43,44,48,48,47,46,49,51,45,51,50,52,45,55,61,47,46,46,50,50,49,44,46,44,45,43,46,51,58,60,58,52,49,49,55,49,45,52,60,66,55,54,60,53,53,47,51,58,59,57,50,66,58,41,43,42,46,43,50],"seasons":[{"y":"2022","sale":1.518,"run":1.562,"peak":1.786},{"y":"2023","sale":1.342,"run":1.325,"peak":1.573},{"y":"2024","sale":1.418,"run":1.401,"peak":1.846},{"y":"2025","sale":1.721,"run":1.519,"peak":1.767},{"y":"2026","sale":1.104,"run":1.09,"peak":1.245}],"sale":1.418,"run":1.401,"peak":1.767,"glitch":[]},{"id":"air fryer","name":"Air fryers","group":"Appliances","term":"air fryer","w":[8,7,9,9,10,10,10,9,8,8,8,8,8,8,7,8,7,7,7,8,7,7,8,7,7,8,9,9,8,9,8,9,9,12,10,10,11,9,9,13,16,17,17,22,15,12,12,11,12,12,11,11,12,13,14,13,14,14,13,12,12,13,13,15,13,15,15,14,12,11,11,12,11,11,11,12,12,14,15,15,14,15,16,16,14,17,20,18,17,16,15,14,15,17,22,21,24,25,36,26,22,20,19,19,18,19,19,18,18,18,18,17,16,17,18,16,19,20,19,17,18,16,15,16,16,14,15,15,14,17,16,15,17,17,20,22,18,20,21,20,21,21,20,20,27,32,31,32,42,46,31,26,25,25,24,25,23,25,27,26,28,27,27,26,24,24,24,25,25,24,21,20,21,21,20,22,22,22,22,23,24,23,25,25,27,32,34,37,33,34,34,31,30,30,30,30,42,46,46,74,57,43,43,42,44,46,47,47,42,45,45,48,46,49,51,43,48,54,46,40,43,46,42,40,37,38,37,38,37,42,41,36,38,39,39,37,45,50,39,41,44,48,54,47,46,49,46,45,44,43,66,78,67,71,100,80,56,57,54,60,59,61],"seasons":[{"y":"2022","sale":1.611,"run":1.972,"peak":2.444},{"y":"2023","sale":1.344,"run":1.734,"peak":2.25},{"y":"2024","sale":1.686,"run":2.157,"peak":2.629},{"y":"2025","sale":1.397,"run":1.873,"peak":2.349},{"y":"2026","sale":1.582,"run":1.747,"peak":2.198}],"sale":1.582,"run":1.873,"peak":2.349,"glitch":[]},{"id":"washing machine","name":"Washing machines","group":"Appliances","term":"washing machine","w":[64,58,61,62,65,65,60,55,58,54,58,57,57,55,52,52,53,50,50,55,53,51,54,56,55,55,54,54,63,62,61,57,59,62,63,56,59,58,60,73,78,76,72,88,81,63,59,62,55,57,59,60,62,69,66,63,64,65,57,56,53,57,53,58,54,55,52,51,50,51,50,51,53,51,52,54,55,63,60,64,70,68,61,61,61,62,64,57,54,54,52,57,57,65,70,65,72,68,86,76,63,70,64,65,58,66,67,67,68,67,57,58,51,50,53,51,51,49,50,51,54,48,50,51,50,46,48,50,45,51,52,50,57,56,62,62,59,61,67,58,58,60,54,56,66,73,69,69,78,92,68,63,58,58,60,58,59,63,65,61,62,59,55,54,54,51,49,52,54,52,45,50,50,51,49,52,48,51,52,55,57,58,56,59,61,65,66,61,61,61,65,65,64,67,58,59,84,81,75,90,85,71,69,69,68,68,70,72,69,74,72,76,70,70,69,63,67,65,65,62,60,64,57,56,54,56,55,54,55,56,56,59,66,63,60,62,67,70,68,59,68,74,73,72,66,72,73,69,61,71,75,80,84,78,100,87,73,70,71,77,70,88],"seasons":[{"y":"2022","sale":1.302,"run":1.366,"peak":1.517},{"y":"2023","sale":1.107,"run":1.238,"peak":1.41},{"y":"2024","sale":1.209,"run":1.339,"peak":1.6},{"y":"2025","sale":1.352,"run":1.366,"peak":1.475},{"y":"2026","sale":1.14,"run":1.283,"peak":1.471}],"sale":1.209,"run":1.339,"peak":1.475,"glitch":[]},{"id":"refrigerator","name":"Refrigerators","group":"Appliances","term":"refrigerator","w":[36,37,37,36,40,48,44,45,56,59,63,67,85,100,94,95,94,88,88,91,84,81,65,70,75,71,57,58,61,58,56,48,49,51,49,49,47,45,49,55,61,55,55,67,53,40,38,39,36,36,36,36,36,39,40,38,42,46,44,45,48,55,57,65,65,58,58,61,77,86,68,58,62,72,70,65,70,80,69,61,60,49,50,50,49,49,56,46,45,47,42,43,45,50,61,53,54,48,61,46,39,37,37,37,32,39,35,37,35,36,37,39,36,43,44,46,51,53,61,70,70,68,71,77,68,59,74,75,55,64,66,48,46,42,48,44,38,41,42,40,38,35,37,38,52,55,48,46,52,60,37,39,32,29,30,30,31,31,31,31,32,34,34,35,37,40,41,46,50,57,52,54,61,60,61,64,51,60,60,51,55,66,51,44,39,40,42,39,39,37,41,36,35,35,34,35,59,51,44,54,44,36,35,34,32,36,31,33,33,29,32,32,32,35,35,34,45,53,50,51,62,57,50,52,49,60,65,64,53,60,76,80,60,54,49,52,50,47,43,39,37,37,43,42,35,43,42,41,39,41,52,53,46,38,46,37,33,31,28,30,29,30],"seasons":[{"y":"2022","sale":1.009,"run":1.0,"peak":1.165},{"y":"2023","sale":1.152,"run":1.056,"peak":1.232},{"y":"2024","sale":1.189,"run":1.144,"peak":1.333},{"y":"2025","sale":1.358,"run":1.169,"peak":1.457},{"y":"2026","sale":1.221,"run":0.971,"peak":1.233}],"sale":1.189,"run":1.056,"peak":1.233,"glitch":[]},{"id":"mixer grinder","name":"Mixer grinders","group":"Appliances","term":"mixer grinder","w":[50,50,56,57,53,59,57,52,54,52,51,53,52,52,50,51,50,48,52,51,50,53,52,52,51,51,51,45,50,49,49,48,46,51,50,51,50,50,48,60,67,65,65,97,67,48,50,51,44,47,44,46,47,52,48,49,52,55,47,50,47,52,53,51,50,51,49,52,52,49,48,49,50,48,50,50,53,49,52,51,52,51,49,46,54,53,55,50,51,50,48,48,50,61,76,60,62,69,100,66,58,54,51,57,54,55,53,58,60,55,50,50,44,50,47,51,51,52,54,50,54,49,49,52,51,50,48,49,44,50,52,45,47,49,54,50,48,50,53,47,49,53,51,51,64,65,61,61,73,87,57,50,50,47,51,50,49,49,51,52,53,50,48,49,48,47,48,51,54,53,48,50,50,52,46,56,50,52,49,51,54,49,46,48,49,53,53,47,51,50,53,50,50,50,46,46,76,70,65,74,74,55,53,50,51,50,50,51,50,63,54,54,54,55,51,51,48,48,49,52,51,51,50,46,47,49,48,48,49,49,53,53,52,51,46,56,49,52,47,42,43,49,54,49,46,49,47,49,50,58,65,64,67,62,84,67,51,50,49,53,48,53],"seasons":[{"y":"2022","sale":1.27,"run":1.47,"peak":1.94},{"y":"2023","sale":1.333,"run":1.456,"peak":1.961},{"y":"2024","sale":1.303,"run":1.424,"peak":1.758},{"y":"2025","sale":1.46,"run":1.42,"peak":1.52},{"y":"2026","sale":1.316,"run":1.429,"peak":1.714}],"sale":1.316,"run":1.429,"peak":1.758,"glitch":[]},{"id":"saree","name":"Sarees","group":"Fashion","term":"saree","w":[66,63,63,63,58,62,72,69,64,66,65,68,67,67,70,73,76,76,75,75,69,69,69,65,64,64,60,58,59,60,58,60,63,69,69,76,79,75,68,68,76,82,74,74,71,62,65,68,62,67,64,64,61,62,61,68,76,81,75,70,67,64,65,62,64,61,61,65,61,64,68,65,59,59,58,57,53,57,55,55,52,50,51,54,58,64,67,63,65,65,60,66,64,65,63,78,81,75,73,74,69,71,68,68,62,63,62,70,71,73,71,68,69,65,63,63,60,60,57,60,66,65,58,57,54,52,50,51,47,48,48,47,47,49,52,49,51,57,74,62,62,70,67,66,63,72,75,71,73,76,69,66,64,64,62,65,61,60,60,66,69,69,73,71,65,64,60,62,60,61,57,57,61,61,59,62,57,58,53,54,53,50,47,51,52,54,55,55,56,60,68,64,69,74,70,100,74,74,74,74,71,66,65,66,70,68,62,63,58,66,63,69,75,74,74,70,65,67,65,66,64,68,64,61,64,63,64,66,61,60,53,53,53,54,49,53,50,53,54,53,57,60,69,71,68,65,65,73,70,68,68,72,81,73,74,76,67,67,65,71,64,63],"seasons":[{"y":"2022","sale":1.171,"run":1.224,"peak":1.333},{"y":"2023","sale":1.248,"run":1.341,"peak":1.434},{"y":"2024","sale":1.378,"run":1.505,"peak":1.551},{"y":"2025","sale":1.358,"run":1.339,"peak":1.835},{"y":"2026","sale":1.261,"run":1.369,"peak":1.459}],"sale":1.261,"run":1.341,"peak":1.459,"glitch":[]},{"id":"kurta","name":"Kurtas","group":"Fashion","term":"kurta","w":[26,24,26,26,28,33,37,36,36,36,39,44,47,44,48,68,83,76,62,53,41,38,36,36,34,35,34,33,33,30,30,32,37,45,37,35,38,36,38,44,52,59,55,73,52,38,40,40,36,36,33,31,30,29,33,36,40,48,43,46,45,49,49,49,47,55,66,71,69,64,51,47,43,39,40,37,40,41,39,36,34,29,30,32,36,41,44,41,44,52,46,52,51,57,58,67,71,70,100,73,49,47,43,41,37,37,36,40,45,48,46,62,86,93,82,74,78,78,65,60,60,46,40,35,33,28,29,29,27,30,29,27,29,30,29,28,31,36,40,37,37,42,42,39,43,57,66,58,74,83,51,47,42,37,34,32,30,29,30,35,38,41,42,42,43,45,46,60,66,59,51,45,47,46,39,42,36,36,33,32,32,27,28,26,28,30,31,32,34,41,42,38,42,43,40,49,60,63,58,82,63,43,43,45,43,40,34,34,31,32,33,37,42,45,45,49,48,55,67,75,61,57,41,41,43,46,43,40,35,31,33,34,31,30,31,29,28,29,30,28,29,36,45,40,42,41,39,48,44,52,61,80,71,73,93,68,49,46,43,41,36,39],"seasons":[{"y":"2022","sale":1.412,"run":1.757,"peak":2.147},{"y":"2023","sale":1.667,"run":2.093,"peak":2.667},{"y":"2024","sale":1.695,"run":2.381,"peak":2.814},{"y":"2025","sale":1.952,"run":2.148,"peak":2.603},{"y":"2026","sale":2.311,"run":2.5,"peak":3.049}],"sale":1.695,"run":2.148,"peak":2.667,"glitch":[]},{"id":"diya","name":"Diyas","group":"Festive & gifting","term":"diya","w":[20,21,27,27,26,30,29,29,32,30,32,31,32,32,33,31,30,29,29,30,31,29,30,30,32,30,30,30,32,31,32,31,33,33,39,33,33,32,33,34,36,35,42,73,63,32,31,29,28,27,27,28,29,28,27,26,29,28,28,28,28,28,28,27,28,28,27,25,26,26,27,24,24,26,25,28,28,29,26,27,33,22,22,22,22,24,25,25,22,23,22,23,23,25,24,25,25,29,57,38,24,22,31,38,23,22,21,23,24,31,25,25,26,29,26,26,24,25,24,24,25,23,23,24,23,22,24,24,24,24,24,24,26,24,25,25,23,24,27,24,25,27,27,27,26,30,28,30,42,66,27,26,25,25,25,26,25,26,26,26,26,28,26,26,25,26,26,25,25,27,30,27,27,27,27,29,29,28,26,27,26,29,26,28,28,28,30,29,30,29,31,32,34,32,33,33,37,36,38,71,56,32,34,32,32,32,32,34,36,40,37,37,37,37,37,36,36,35,36,39,45,52,47,46,44,45,45,43,42,47,45,48,52,48,47,49,48,50,50,77,56,54,54,56,54,55,56,64,65,68,64,70,63,71,100,73,48,50,50,51,53,53],"seasons":[{"y":"2022","sale":1.111,"run":1.69,"peak":2.317},{"y":"2023","sale":1.043,"run":1.585,"peak":2.426},{"y":"2024","sale":1.167,"run":1.729,"peak":2.75},{"y":"2025","sale":1.259,"run":1.897,"peak":2.448},{"y":"2026","sale":1.241,"run":1.421,"peak":1.852}],"sale":1.167,"run":1.69,"peak":2.426,"glitch":[]},{"id":"home decor","name":"Home décor","group":"Home & kitchen","term":"home decor","w":[18,16,18,17,16,18,19,19,19,20,20,18,19,19,17,18,18,18,18,19,18,17,18,17,17,18,18,19,18,18,17,17,19,19,19,19,19,19,20,21,20,22,22,27,20,17,17,18,17,17,16,19,20,19,18,18,19,19,19,18,17,17,19,17,18,19,18,18,18,18,19,19,17,18,18,19,20,20,20,21,20,20,19,19,20,20,19,21,20,21,20,21,20,22,22,21,23,24,30,20,19,20,19,20,20,20,18,20,18,18,19,19,18,20,18,19,19,19,19,18,19,18,19,19,18,18,18,18,16,18,18,17,18,18,20,19,20,19,21,20,21,21,20,21,21,23,21,24,30,28,20,20,20,20,20,20,19,19,18,19,19,19,19,20,20,19,18,18,20,21,19,19,20,20,20,21,18,20,20,19,20,20,20,20,21,20,21,20,20,20,22,22,22,21,19,19,20,22,26,31,23,20,22,21,23,24,25,24,21,22,21,22,21,21,22,23,32,32,41,20,20,21,20,21,21,22,20,20,20,21,22,22,23,21,20,21,20,21,20,20,20,21,21,22,21,24,23,22,24,24,23,24,24,26,36,23,22,22,20,22,21,23],"seasons":[{"y":"2022","sale":1.139,"run":1.264,"peak":1.5},{"y":"2023","sale":1.075,"run":1.212,"peak":1.5},{"y":"2024","sale":1.189,"run":1.392,"peak":1.622},{"y":"2025","sale":1.05,"run":1.333,"peak":1.55},{"y":"2026","sale":1.119,"run":1.298,"peak":1.714}],"sale":1.119,"run":1.298,"peak":1.55,"glitch":[216,217]},{"id":"gift hamper","name":"Gift hampers","group":"Festive & gifting","term":"gift hamper","w":[14,10,9,11,12,11,14,15,12,10,11,13,14,9,8,9,10,9,11,11,10,9,8,8,8,8,9,9,10,12,14,16,19,20,11,12,11,12,11,13,11,16,16,30,16,11,11,13,12,12,12,14,15,13,11,13,12,13,15,16,14,11,14,14,10,9,10,10,10,12,11,11,12,10,10,10,10,12,12,11,12,12,13,14,15,16,20,25,25,15,13,14,12,16,17,14,19,24,40,23,16,16,19,19,20,17,13,18,15,16,17,20,17,12,13,15,13,19,12,13,13,12,12,13,13,11,11,12,10,12,10,12,13,14,19,18,21,25,28,23,16,18,16,16,16,18,21,24,37,47,21,18,19,17,20,22,22,22,18,18,19,18,20,25,24,17,18,23,23,19,21,17,18,18,16,19,20,18,15,16,18,17,18,19,20,27,29,34,41,51,26,25,25,27,22,24,24,30,42,76,48,27,31,30,31,28,30,33,36,36,29,29,29,28,29,35,40,28,32,33,27,27,26,24,23,25,25,25,28,30,32,26,23,24,25,24,25,29,28,32,37,38,46,58,76,39,30,30,33,32,35,40,47,61,100,58,38,39,39,44,45,46],"seasons":[{"y":"2022","sale":1.143,"run":1.857,"peak":2.857},{"y":"2023","sale":1.069,"run":1.828,"peak":2.759},{"y":"2024","sale":1.062,"run":2.016,"peak":2.938},{"y":"2025","sale":1.059,"run":2.17,"peak":2.98},{"y":"2026","sale":1.087,"run":1.928,"peak":2.899}],"sale":1.069,"run":1.928,"peak":2.899,"glitch":[]},{"id":"dry fruits","name":"Dry fruits","group":"Festive & gifting","term":"dry fruits","w":[51,43,49,45,43,46,50,44,46,48,47,46,45,42,38,48,39,40,39,39,39,39,40,41,45,42,47,46,48,50,51,47,48,47,49,50,47,49,52,50,51,50,58,74,61,54,50,57,54,60,53,57,60,52,56,50,51,51,50,51,54,51,49,50,52,48,49,46,50,46,42,44,45,43,45,49,55,52,49,52,57,55,56,59,81,60,63,67,62,64,58,64,58,69,60,64,64,68,94,71,67,67,69,68,65,64,64,63,54,55,58,59,53,59,60,59,55,55,51,51,53,49,47,47,44,43,46,49,43,49,51,53,60,61,58,61,63,63,67,62,66,77,64,70,69,66,74,70,83,92,68,67,65,64,63,63,62,63,76,67,59,60,58,58,58,54,60,60,60,58,54,53,52,50,48,50,48,49,48,49,52,55,55,58,62,68,68,64,62,67,63,61,60,64,66,63,70,65,75,93,78,65,66,67,67,65,65,65,68,69,63,72,66,58,58,59,59,67,67,61,58,59,54,54,54,53,51,48,47,49,49,53,61,64,59,59,59,65,64,65,63,72,69,68,72,69,63,67,66,71,70,71,76,77,100,79,66,67,66,72,68,65],"seasons":[{"y":"2022","sale":1.074,"run":1.293,"peak":1.574},{"y":"2023","sale":1.042,"run":1.248,"peak":1.58},{"y":"2024","sale":1.116,"run":1.318,"peak":1.521},{"y":"2025","sale":1.089,"run":1.323,"peak":1.5},{"y":"2026","sale":1.085,"run":1.277,"peak":1.538}],"sale":1.085,"run":1.293,"peak":1.538,"glitch":[]},{"id":"perfume","name":"Perfume","group":"Beauty","term":"perfume","w":[33,31,29,26,27,31,32,36,40,35,35,35,34,35,32,35,39,35,39,39,39,40,40,39,42,41,42,40,41,40,41,44,43,46,43,44,45,45,45,47,48,45,47,47,46,42,43,47,45,47,43,45,52,49,45,48,47,52,49,52,56,50,48,48,47,50,45,43,48,48,47,48,50,46,46,54,54,56,51,54,53,51,52,52,54,53,53,56,60,57,53,56,51,54,58,50,52,52,54,55,56,53,54,60,58,56,53,52,50,51,51,57,53,54,52,51,51,50,53,53,57,52,51,51,52,49,49,52,49,53,51,50,54,53,55,55,57,61,63,67,57,60,61,61,62,64,59,57,60,65,60,58,58,57,56,58,58,60,56,54,55,58,59,60,64,53,53,57,56,61,53,54,55,58,55,59,60,60,57,58,57,63,58,60,63,64,67,65,68,80,73,69,66,67,67,65,69,71,72,72,69,67,69,81,76,78,74,74,73,84,74,71,70,71,76,75,80,75,75,75,73,71,63,63,67,69,69,68,67,67,63,67,67,70,67,69,66,72,69,67,73,79,83,84,91,89,81,84,83,91,89,87,90,83,88,89,87,95,91,100,95,100],"seasons":[{"y":"2022","sale":1.145,"run":1.114,"peak":1.157},{"y":"2023","sale":1.019,"run":1.005,"peak":1.094},{"y":"2024","sale":1.156,"run":1.106,"peak":1.193},{"y":"2025","sale":1.085,"run":1.101,"peak":1.116},{"y":"2026","sale":1.214,"run":1.207,"peak":1.255}],"sale":1.145,"run":1.106,"peak":1.157,"glitch":[]},{"id":"lipstick","name":"Lipstick","group":"Beauty","term":"lipstick","w":[73,68,72,70,68,76,86,84,80,79,76,79,76,77,70,75,78,80,76,85,79,79,80,79,77,76,76,74,77,74,74,84,75,76,78,77,74,77,85,89,91,95,100,86,81,78,78,87,96,89,85,86,88,85,87,88,88,98,94,98,90,91,83,85,83,77,77,79,80,80,82,85,86,78,75,83,81,84,82,83,88,74,77,87,79,77,78,80,75,81,81,83,79,85,91,91,91,88,85,87,91,95,88,93,82,86,80,86,86,87,80,84,81,80,77,75,74,71,73,75,76,71,74,70,70,64,65,65,58,61,66,62,69,66,73,68,69,72,67,70,67,72,67,72,79,80,80,82,78,77,71,73,75,77,70,70,66,69,67,70,69,75,77,79,77,71,70,73,70,75,65,64,65,71,67,73,70,68,66,65,71,66,61,65,70,76,70,69,72,71,73,74,73,72,69,69,77,78,84,78,78,75,84,85,92,96,82,93,88,85,84,83,84,88,89,92,98,90,83,79,80,78,74,79,76,74,75,82,79,79,70,75,74,71,69,70,68,70,73,70,75,76,76,77,79,76,77,79,79,85,89,93,100,95,86,86,86,93,92,94,86,87],"seasons":[{"y":"2022","sale":1.184,"run":1.191,"peak":1.316},{"y":"2023","sale":1.145,"run":1.104,"peak":1.145},{"y":"2024","sale":1.178,"run":1.174,"peak":1.215},{"y":"2025","sale":1.099,"run":1.135,"peak":1.191},{"y":"2026","sale":1.23,"run":1.24,"peak":1.351}],"sale":1.178,"run":1.174,"peak":1.215,"glitch":[]},{"id":"toys","name":"Toys","group":"Kids","term":"toys","w":[67,61,71,66,64,69,72,69,71,71,68,65,66,65,59,59,58,60,61,61,59,60,59,64,62,57,60,57,57,58,60,62,63,61,57,56,56,53,59,56,55,59,54,53,53,52,57,55,51,55,55,56,63,60,56,54,56,52,54,58,55,56,55,55,56,54,56,56,55,53,54,53,52,53,54,54,57,59,58,58,56,54,56,55,54,54,51,53,53,48,47,50,51,50,48,45,52,47,46,48,49,51,51,53,52,56,53,55,53,53,57,55,53,58,53,55,55,55,53,48,52,53,55,55,51,50,54,56,52,51,55,53,53,56,58,55,54,55,57,54,54,52,53,54,53,53,50,52,51,51,53,53,53,56,54,57,59,62,57,60,62,56,59,60,57,55,51,57,54,56,52,53,53,56,52,57,55,58,55,52,59,57,57,58,57,57,59,56,56,59,56,56,54,56,52,52,49,55,51,50,59,55,58,59,57,62,65,71,68,69,64,62,62,60,62,59,65,65,71,60,60,62,56,60,58,58,57,59,56,60,57,60,61,58,60,60,58,61,62,57,63,66,63,65,67,67,60,66,61,58,60,55,60,52,55,58,55,57,58,63,61,67],"seasons":[{"y":"2022","sale":0.925,"run":0.912,"peak":0.983},{"y":"2023","sale":0.861,"run":0.894,"peak":0.963},{"y":"2024","sale":0.972,"run":0.936,"peak":0.991},{"y":"2025","sale":0.912,"run":0.936,"peak":1.035},{"y":"2026","sale":0.92,"run":0.9,"peak":0.96}],"sale":0.92,"run":0.912,"peak":0.983,"glitch":[216,217]},{"id":"jewellery","name":"Jewellery","group":"Fashion","term":"jewellery","w":[52,46,47,43,42,48,54,52,52,50,48,48,43,47,43,46,52,52,50,60,52,47,47,45,44,43,43,45,43,45,44,45,48,48,49,51,51,47,49,51,53,54,59,63,52,49,52,53,49,52,49,49,47,46,49,53,53,56,55,58,55,53,50,51,49,47,45,48,48,57,49,48,47,47,45,47,46,49,44,45,47,44,43,45,47,49,50,51,50,53,47,49,53,56,53,54,54,58,63,56,56,57,51,52,53,50,51,52,52,54,51,54,51,50,47,49,48,44,44,48,48,45,44,43,48,39,39,39,39,41,42,39,41,41,45,53,63,59,63,71,75,86,67,57,55,61,60,82,100,96,74,77,70,62,63,70,56,58,57,63,57,59,60,64,64,60,61,57,48,49,45,47,52,58,56,62,45,50,46,44,45,45,43,43,43,46,46,47,50,55,59,55,52,51,49,50,51,64,66,73,61,60,59,61,62,58,56,54,52,53,57,59,55,62,69,75,63,57,58,52,55,56,59,54,57,62,57,55,51,50,42,42,46,53,54,56,55,56,55,55,53,53,62,89,71,60,55,49,51,58,56,59,63,63,69,62,71,68,61,60,56,57],"seasons":[{"y":"2022","sale":1.156,"run":1.267,"peak":1.4},{"y":"2023","sale":1.138,"run":1.229,"peak":1.34},{"y":"2024","sale":1.333,"run":1.943,"peak":2.299},{"y":"2025","sale":1.25,"run":1.449,"peak":1.587},{"y":"2026","sale":1.036,"run":1.158,"peak":1.279}],"sale":1.156,"run":1.267,"peak":1.4,"glitch":[]},{"id":"cookware","name":"Cookware","group":"Home & kitchen","term":"cookware","w":[27,26,30,28,32,33,33,29,30,30,28,27,27,25,22,24,24,24,24,25,23,22,26,25,25,25,26,26,25,25,28,28,29,28,25,28,26,25,25,30,31,31,33,39,31,26,26,27,25,26,23,25,23,26,28,25,28,27,26,27,26,26,28,25,25,25,25,23,22,20,20,23,25,23,24,26,25,27,23,26,25,29,29,31,31,31,29,29,28,25,25,25,28,30,35,32,33,30,41,33,29,28,27,28,26,27,29,29,28,29,25,24,22,25,23,24,22,24,25,25,26,22,23,25,23,24,26,25,23,24,24,25,27,29,31,30,30,31,28,27,30,28,27,28,34,36,34,35,38,40,30,28,28,27,28,27,26,28,27,28,29,29,28,31,27,28,28,28,27,27,25,25,24,24,24,25,25,27,24,26,26,26,28,27,26,28,30,29,29,29,30,34,31,29,26,27,35,35,34,42,31,33,36,38,37,47,45,44,38,37,37,40,38,42,42,45,46,46,47,34,57,53,54,41,39,34,30,27,29,31,32,29,33,33,28,31,32,32,33,33,56,64,57,46,36,67,51,52,29,28,32,29,32,33,40,27,29,30,28,27,25,26],"seasons":[{"y":"2022","sale":1.196,"run":1.314,"peak":1.529},{"y":"2023","sale":1.155,"run":1.181,"peak":1.414},{"y":"2024","sale":1.273,"run":1.336,"peak":1.455},{"y":"2025","sale":1.228,"run":1.251,"peak":1.474},{"y":"2026","sale":0.884,"run":0.957,"peak":1.159}],"sale":1.196,"run":1.251,"peak":1.455,"glitch":[216,217]}]}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const x=v=>'×'+v.toFixed(1);
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const num=v=>Math.round(v).toLocaleString('en-IN');
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const start=parseD(D.start);
+const wkDate=i=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*i);
+const fmtD=(d,y)=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const cats=D.cats;
+const byId=Object.fromEntries(cats.map(c=>[c.id,c]));
+const groups=[...new Set(cats.map(c=>c.group))];
+const opts=groups.map(g=>`<optgroup label="${esc(g)}">`+cats.filter(c=>c.group===g).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'</optgroup>').join('');
+$('cat').innerHTML=opts;$('p-cat').innerHTML=opts;$('p-cat').value='air fryer';
+
+let store={};try{store=JSON.parse(localStorage.getItem('fsp')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('fsp',JSON.stringify(store))}catch(e){}};
+
+/* ---------- Explorer ---------- */
+let cur=store.cat&&byId[store.cat]?store.cat:'gift hamper';
+function phrase(c){
+  const big=c.run>c.sale;
+  if(c.peak<1.05)return `${c.name}: no real festive jump`;
+  return big?`${c.name}: searches peak around Diwali at ${x(c.peak)}`:`${c.name}: the jump comes in the sale weeks`;
+}
+function sub(c){
+  if(c.peak<1.05)return `Searches for ${c.term} stay flat or dip during the festive season. Don't stock up much more than normal.`;
+  if(c.run<1)return `Searches rise ${x(c.sale)} during the sale weeks, then fall below normal until Diwali, because many buyers already bought in the sale. Get stock in before the sale starts.`;
+  if(c.run>c.sale)return `Searches rise ${x(c.sale)} in the sale weeks but keep climbing to ${x(c.run)} on average until Diwali. Most demand comes late, so stock needs to last.`;
+  return `Searches rise ${x(c.sale)} in the sale weeks and stay around ${x(c.run)} until Diwali.`;
+}
+function showCat(id){
+  cur=id;store.cat=id;save();
+  const c=byId[id];$('cat').value=id;
+  $('ex-title').textContent=phrase(c);$('ex-sub').textContent=sub(c);
+  $('s-sale').textContent=x(c.sale);$('s-run').textContent=x(c.run);$('s-peak').textContent=x(c.peak);
+  const mx=Math.max(...c.seasons.map(s=>s.peak),1.5);
+  $('yrs').innerHTML=c.seasons.map(s=>`<span>${s.y}</span><i style="width:${(s.peak/mx*100).toFixed(1)}%"></i><b>${x(s.peak)}</b>`).join('');
+  drawChart();
+}
+const svg=$('chart'),tip=$('tip');
+function drawChart(){
+  const c=byId[cur],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const m={l:34,r:12,t:28,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b,n=c.w.length;
+  const X=i=>m.l+i/(n-1)*iw,Y=v=>m.t+ih-v/100*ih;
+  let s='';
+  for(const v of [0,25,50,75,100])s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  for(const se of D.seasons){
+    s+=`<rect x="${X(se.si)}" y="${m.t}" width="${Math.max(2,X(se.di+1)-X(se.si))}" height="${ih}" fill="var(--sea)"/>`;
+    s+=`<line x1="${X(se.di)}" x2="${X(se.di)}" y1="${m.t-6}" y2="${m.t+ih}" stroke="var(--mag)" stroke-width="2"/>`;
+    const lx=X(se.di),an=lx>W-48?'end':'middle';s+=`<text x="${an==='end'?W-2:lx}" y="${m.t-10}" text-anchor="${an}" font-size="12" font-weight="600" fill="var(--mag)">${W<560?'':'Diwali '}’${se.y.slice(2)}</text>`;
+  }
+  for(let yr=2022;yr<=2026;yr++){const i=Math.round((new Date(yr,0,1)-start)/6048e5);if(i>0&&i<n)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${yr}</text>`}
+  s+=`<path d="${c.w.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--brown)" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<line id="xh" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" stroke-dasharray="3 3" opacity="0"/><circle id="xd" r="5" fill="var(--brown)" stroke="var(--panel)" stroke-width="2" opacity="0"/>`;
+  s+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  svg.innerHTML=s;
+  const hit=$('hit'),xh=$('xh'),xd=$('xd');
+  const move=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-m.l)/iw*(n-1))));
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.setAttribute('opacity',.6);xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(c.w[i]));xd.setAttribute('opacity',1);
+    const se=D.seasons.find(q=>i>=q.si&&i<=q.di);
+    tip.textContent=`Week of ${fmtD(wkDate(i),1)}: ${c.w[i]}${se?' · sale season':''}`;tip.style.left=Math.min(Math.max(X(i),90),W-90)+'px';tip.style.top=Y(c.w[i])+'px';tip.style.opacity=1};
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{tip.style.opacity=0;xh.setAttribute('opacity',0);xd.setAttribute('opacity',0)});
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+$('cat').addEventListener('change',e=>showCat(e.target.value));
+$('to-plan').addEventListener('click',()=>{$('p-cat').value=cur;$('p-cat').dispatchEvent(new Event('change',{bubbles:true}))});
+
+/* ---------- Leaderboard ---------- */
+let sortKey='peak';
+function board(){
+  const list=[...cats].sort((a,b)=>b[sortKey]-a[sortKey]);
+  const mx=Math.max(...list.map(c=>c[sortKey]));
+  $('rows').innerHTML=list.map(c=>`<button type="button" class="row" data-id="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(c.group)}</small></span><span><span class="bar${c[sortKey]<1?' dip':''}" style="display:block;width:${(c[sortKey]/mx*100).toFixed(1)}%"></span><small>sale weeks ${x(c.sale)} · until Diwali ${x(c.run)} · peak ${x(c.peak)}</small></span><span class="v">${x(c[sortKey])}</span></button>`).join('');
+  for(const b of ['peak','sale','run'])$('by-'+b).setAttribute('aria-pressed',b===sortKey);
+}
+$('rows').addEventListener('click',e=>{const r=e.target.closest('.row');if(r){showCat(r.dataset.id);document.getElementById('explorer').scrollIntoView()}});
+for(const b of ['peak','sale','run'])$('by-'+b).addEventListener('click',()=>{sortKey=b;board()});
+{
+  const top=[...cats].sort((a,b)=>b.peak-a.peak)[0];
+  const dips=cats.filter(c=>c.run<1&&c.peak>=1.05).map(c=>c.name.toLowerCase());
+  const flat=cats.filter(c=>c.peak<1.05).map(c=>c.name);
+  const sale=[...cats].sort((a,b)=>b.sale-a.sale)[0];
+  const f=[[x(top.peak),`${top.name} have the biggest single-week jump, arriving in Diwali week, well after the big sales end.`],
+    [x(sale.sale),`${sale.name} jump the most in the sale weeks themselves.`],
+    [dips.length+' categories',`(${dips.join(', ')}) fall below normal between the sale and Diwali. Buyers who were waiting for a deal have already bought.`]];
+  if(flat.length)f.push(['No jump',`${flat.join(', ')} barely move during the festive season, so stocking up for it is a mistake.`]);
+  $('finds').innerHTML=f.map(([b,t])=>`<div class="find"><b>${esc(b)}</b>${esc(t)}</div>`).join('');
+}
+$('seas').innerHTML=D.seasons.map(s=>`<tr><td>${s.y}</td><td>${fmtD(parseD(s.sale),1)}</td><td>${fmtD(parseD(s.diwali),1)}</td></tr>`).join('');
+
+/* ---------- Planner ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function normal(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function gamma(r,k){const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let z,v;do{z=normal(r);v=1+c*z}while(v<=0);v=v*v*v;const u=r();if(u<1-.0331*z**4||Math.log(u)<.5*z*z+d*(1-v+Math.log(v)))return d*v}}
+const q=(a,p)=>a[Math.min(a.length-1,Math.max(0,Math.ceil(p*a.length)-1))];
+const fields=['p-name','p-cat','p-cost','p-price','p-loss','p-base','p-stock','p-amp','p-osale','p-orun','p-sale','p-diwali','p-lead','p-buf'];
+const defaults={};for(const f of fields)defaults[f]=$(f).value;
+function read(){
+  const v=f=>$(f).value,n=f=>Math.max(0,parseFloat($(f).value)||0);
+  return{name:v('p-name').trim()||'your product',cat:byId[v('p-cat')],cost:n('p-cost'),price:n('p-price'),loss:Math.min(100,n('p-loss'))/100,base:n('p-base'),stock:n('p-stock'),
+    cv:parseFloat(document.querySelector('input[name=var]:checked').value),own:$('src-own').checked,amp:Math.min(3,Math.max(.5,parseFloat(v('p-amp'))||1)),osale:n('p-osale'),orun:n('p-orun'),
+    sale:v('p-sale'),diwali:v('p-diwali'),lead:n('p-lead'),buf:n('p-buf')};
+}
+function simulate(p){
+  const s0=parseD(p.sale),dw=parseD(p.diwali);
+  const days=Math.round((dw-s0)/864e5);
+  const weeks=Math.max(1,Math.ceil((days+1)/7));
+  const prof=p.own?[{sale:p.osale,run:p.orun}]:p.cat.seasons.map(s=>({sale:1+p.amp*(s.sale-1),run:1+p.amp*(s.run-1)}));
+  const jit=p.own?.15:.1,k=1/(p.cv*p.cv),N=4000,r=rng(20271029);
+  const tot=new Float64Array(N),wk=Array.from({length:weeks},()=>new Float64Array(N));
+  for(let i=0;i<N;i++){
+    const pr=prof[Math.floor(r()*prof.length)];
+    const ms=Math.max(.05,pr.sale*Math.exp(jit*normal(r))),mr=Math.max(.05,pr.run*Math.exp(jit*normal(r)));
+    let t=0;
+    for(let w=0;w<weeks;w++){const mean=p.base*(w<2?ms:mr);const d=mean>0?gamma(r,k)*mean/k:0;wk[w][i]=d;t+=d}
+    tot[i]=t;
+  }
+  const sorted=Float64Array.from(tot).sort();
+  const over=p.cost*p.loss,under=p.price-p.cost;
+  const evalS=S=>{let sold=0,left=0,out=0;for(let i=0;i<N;i++){const d=tot[i];if(d>=S){sold+=S;out++}else{sold+=d;left+=S-d}}
+    sold/=N;left/=N;return{S,risk:out/N,left,profit:p.price*sold-p.cost*S+p.cost*(1-p.loss)*left}};
+  const cr=under>0?under/(under+over||1e-9):0;
+  const best=under>0&&p.base>0?Math.ceil(q(sorted,Math.min(.999,cr))):0;
+  const naive=Math.round(p.base*weeks),safe=Math.ceil(q(sorted,.95));
+  return{weeks,s0,dw,sorted,wk,cr,best:evalS(Math.max(best,0)),naive:evalS(naive),safe:evalS(safe),N};
+}
+const hist=$('hist');let last=null;
+function drawHist(){
+  if(!last)return;const W=hist.clientWidth,H=hist.clientHeight;if(!W)return;
+  const a=last.sorted,lo=0,hi=Math.max(q(a,.995),last.best.S,last.naive.S)*1.05||1,B=36,bins=new Array(B).fill(0);
+  for(const v of a){const b=Math.min(B-1,Math.floor((v-lo)/(hi-lo)*B));if(b>=0)bins[b]++}
+  const m={l:12,r:12,t:24,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,mx=Math.max(...bins),bw=iw/B;
+  const X=v=>m.l+(v-lo)/(hi-lo)*iw;
+  let s=bins.map((c,i)=>`<rect x="${(m.l+i*bw+1).toFixed(1)}" y="${(m.t+ih-c/mx*ih).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${(c/mx*ih).toFixed(1)}" rx="2" fill="var(--sea)"><title>${num(lo+i*(hi-lo)/B)}–${num(lo+(i+1)*(hi-lo)/B)} units: ${(c/last.N*100).toFixed(1)}% of seasons</title></rect>`).join('');
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="var(--mute)"/>`;
+  for(let i=0;i<=4;i++){const v=hi*i/4;s+=`<text x="${X(v)}" y="${H-10}" text-anchor="${i?i===4?'end':'middle':'start'}" font-size="12" fill="var(--mute)">${num(v)}</text>`}
+  const mark=(v,col,lab,dash,anchorTop)=>{const xx=Math.min(W-m.r,Math.max(m.l,X(v)));const right=xx>W*.6;return`<line x1="${xx}" x2="${xx}" y1="${m.t-4}" y2="${m.t+ih}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/><text x="${xx+(right?-6:6)}" y="${anchorTop}" text-anchor="${right?'end':'start'}" font-size="13" font-weight="800" fill="${col}">${lab}</text>`};
+  s+=mark(last.naive.S,'var(--brown)','Normal: '+num(last.naive.S),1,m.t+12);
+  s+=mark(last.best.S,'var(--mag)','Recommended: '+num(last.best.S),0,m.t+30);
+  hist.innerHTML=s;
+}
+const ro2=new ResizeObserver(drawHist);ro2.observe(hist);
+let planText='';
+function run(){
+  const p=read();
+  store.inputs=Object.fromEntries(fields.map(f=>[f,$(f).value]));store.var=document.querySelector('input[name=var]:checked').id;store.src=p.own?'own':'mkt';save();
+  $('mkt-box').hidden=p.own;$('own-box').hidden=!p.own;
+  const warn=[];
+  if(!p.sale||!p.diwali||parseD(p.diwali)<parseD(p.sale)){$('a-warn').textContent='Diwali needs to be on or after the sale start date.';$('a-warn').hidden=false;return}
+  if(p.price<=p.cost)warn.push('Your selling price is at or below cost, so every extra unit loses money. The planner suggests holding no extra stock.');
+  if(p.base<=0)warn.push('Enter how many units you sell in a normal week.');
+  const r=simulate(p);last=r;
+  const order=Math.max(0,r.best.S-Math.round(p.stock));
+  const by=new Date(r.s0);by.setDate(by.getDate()-Math.round(p.lead+p.buf));
+  const today=new Date();today.setHours(0,0,0,0);
+  if(by<today)warn.push(`That order date (${fmtD(by,1)}) has already passed. Ask your supplier for faster delivery, or plan with the stock you can get in time.`);
+  $('a-for').textContent=`Plan for ${p.name} · ${r.weeks} festive weeks, ${fmtD(r.s0)} to Diwali on ${fmtD(r.dw,1)}`;
+  $('a-order').textContent=num(order);
+  $('a-by').textContent=fmtD(by);
+  $('a-risk').textContent=Math.round(r.best.risk*100)+'%';
+  const gain=r.best.profit-r.naive.profit;
+  const lossTxt=inr(p.cost*p.loss);
+  $('a-say').textContent=`Hold ${num(r.best.S)} units in total for the season (you have ${num(p.stock)}, so order ${num(order)}). Each lost sale costs you ${inr(Math.max(0,p.price-p.cost))} in profit, while each leftover unit costs about ${lossTxt}, so it pays to accept a ${Math.round(r.best.risk*100)}% chance of selling out rather than over-stocking. `+(Math.abs(gain)>=1?`Compared with stocking as if sales stayed normal (${num(r.naive.S)} units), this earns about ${inr(gain)} more on average.`:'');
+  $('a-warn').hidden=!warn.length;$('a-warn').textContent=warn.join(' ');
+  const rows=[['Stock as if sales stay normal',r.naive],['Recommended',r.best],['Play it safe (95% covered)',r.safe]];
+  $('cmp').tBodies[0].innerHTML=rows.map(([n,v])=>`<tr class="${n==='Recommended'?'rec':''}"><td>${n}</td><td>${num(v.S)}</td><td>${Math.round(v.risk*100)}%</td><td>${num(v.left)}</td><td>${inr(v.profit)}</td></tr>`).join('');
+  const qs=r.wk.map(a=>{const s=Float64Array.from(a).sort();return[q(s,.1),q(s,.5),q(s,.9)]});
+  const mx=Math.max(...qs.map(v=>v[2]),1);
+  $('weeks').innerHTML=qs.map((v,w)=>{const d=new Date(r.s0);d.setDate(d.getDate()+7*w);return`<div class="wkr"><span>${w<2?'Sale':'Run-up'} · ${fmtD(d)}</span><span class="t"><i style="left:${(v[0]/mx*100).toFixed(1)}%;width:${Math.max(1,(v[2]-v[0])/mx*100).toFixed(1)}%"></i><u style="left:calc(${(v[1]/mx*100).toFixed(1)}% - 1px)"></u></span><span>${num(v[0])}–${num(v[2])} units</span></div>`}).join('');
+  drawHist();
+  planText=`Festive stock plan: ${p.name}\nSeason: ${fmtD(r.s0,1)} (sale start) to ${fmtD(r.dw,1)} (Diwali), ${r.weeks} weeks\nDemand basis: ${p.own?'my own past sales':p.cat.name+' (Google Trends, 5 seasons)'}\nTotal stock to hold: ${num(r.best.S)} units\nOrder now: ${num(order)} units, by ${fmtD(by,1)}\nChance of selling out: ${Math.round(r.best.risk*100)}%\nAverage leftover: ${num(r.best.left)} units\nAverage profit: ${inr(r.best.profit)} (vs ${inr(r.naive.profit)} if stocked as if sales stayed normal)`;
+}
+let t;
+$('pform').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,150)});
+$('pform').addEventListener('change',()=>{clearTimeout(t);t=setTimeout(run,50)});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked here'}setTimeout(()=>$('copy').textContent='Copy plan as text',1800)});
+$('reset').addEventListener('click',()=>{for(const f of fields)$(f).value=defaults[f];$('v-med').checked=true;$('src-mkt').checked=true;run()});
+
+if(store.inputs)for(const f of fields)if(store.inputs[f]!=null&&$(f))$(f).value=store.inputs[f];
+if(store.var&&$(store.var))$(store.var).checked=true;
+if(store.src)$('src-'+store.src).checked=true;
+if(!byId[$('p-cat').value])$('p-cat').value='air fryer';
+showCat(cur);board();run();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

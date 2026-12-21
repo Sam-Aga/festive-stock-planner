@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festive Stock Planner</title>
+<meta name="claude:search" content="A free tool for small online sellers in India that shows how demand for 19 product categories jumps during Big Billion Days, Great Indian Festival and Diwali, using five years of Google Trends data. A stock planner runs thousands of simulated festive seasons to recommend how much stock to order, when to order it and the chance of selling out. Map-like design with weekly demand charts, a category leaderboard and a method page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e9efe9);--mute:light-dark(#4b5d66,#9fb2ba);--sea:light-dark(#bfe3ee,#2a5d70);--seaink:light-dark(#2d6d82,#8fd0e3);--brown:light-dark(#a8551b,#e0925a);--mag:light-dark(#d6127e,#ff5fb0);--panel:light-dark(#ffffff,#122833);--line:light-dark(#d9dccd,#244150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(30px,4.4vw,48px)}h3{font-size:20px;line-height:1.2}
+a{color:var(--seaink)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px max(5vw,16px)}
+nav b{font-weight:800;font-size:18px;margin-right:auto}
+nav a{color:var(--bg);text-decoration:none;font-weight:600;padding:10px 4px}
+nav a:hover{text-decoration:underline}
+</style>
+<nav aria-label="Sections"><b>Festive Stock Planner</b><a href="#explorer">Demand explorer</a><a href="#planner">Stock planner</a><a href="#method">How it works</a></nav>
+
+<style>
+#explorer{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){#explorer{grid-template-columns:minmax(0,1fr)}}
+.legend{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.legend h1{font-size:clamp(30px,3.6vw,44px)}
+.kicker{font-weight:600;color:var(--brown);margin:0 0 6px}
+label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+select,input[type=number],input[type=date],input[type=text]{width:100%;min-height:44px;padding:8px 10px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--mag)}
+.yrs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
+.yrs i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--brown)}
+.chartbox{position:relative}
+.chartbox svg{display:block;width:100%;height:clamp(300px,46vw,520px)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:14px;white-space:nowrap;opacity:0;transform:translate(-50%,-110%)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:middle;background:var(--sea)}
+.key span.d::before{width:3px;height:14px;background:var(--mag)}
+.key span.l::before{height:3px;background:var(--brown)}
+.cta{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:10px 16px;border-radius:6px;background:var(--mag);color:#fff;font-weight:800;text-decoration:none;border:0;cursor:pointer}
+</style>
+<section class="band"><div class="wrap" id="explorer">
+  <div class="legend">
+    <p class="kicker">Demand explorer · India, 2022–2026</p>
+    <h1 id="ex-title">How festive demand moves</h1>
+    <p id="ex-sub" class="mute small">Pick a category to see how Google searches for it rise during the big online sales and in the run-up to Diwali.</p>
+    <label class="f" for="cat">Category</label>
+    <select id="cat"></select>
+    <div class="stats">
+      <div class="stat"><b id="s-sale">–</b><span>sale weeks vs normal</span></div>
+      <div class="stat"><b id="s-run">–</b><span>sale end to Diwali</span></div>
+      <div class="stat hot"><b id="s-peak">–</b><span>peak week</span></div>
+    </div>
+    <p class="small mute" style="margin:0 0 6px">Peak jump in each season</p>
+    <div class="yrs" id="yrs"></div>
+    <a class="cta" href="#planner" id="to-plan">Plan stock for this category</a>
+  </div>
+  <div>
+    <div class="chartbox" id="cbox"><svg id="chart" role="img" aria-label="Weekly search interest chart"></svg><div class="tip" id="tip"></div></div>
+    <div class="key"><span>Sale season (sale start to Diwali)</span><span class="d">Diwali</span><span class="l">Weekly search interest (0–100, Google Trends)</span></div>
+    <p class="small mute">Search interest shows how many people are looking, not exact sales. 100 is that term's busiest week in the five years. Data pulled 21 Dec 2026.</p>
+  </div>
+</div></section>
+
+<style>
+#board{background:var(--sea);color:light-dark(#13242e,#e9efe9)}
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:20px 0 32px}
+.find{background:var(--panel);border-radius:8px;padding:18px}
+.find b{display:block;font-size:34px;font-weight:800;color:var(--mag);line-height:1.1}
+.sort{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sort button{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.sort button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 64px;gap:12px;align-items:center;background:var(--panel);border:0;border-radius:6px;padding:8px 12px;text-align:left;cursor:pointer;min-height:44px}
+.row:hover{outline:2px solid var(--brown)}
+.row .bar{height:14px;border-radius:0 4px 4px 0;background:var(--brown)}
+.row .bar.dip{background:var(--mute)}
+.row .v{font-weight:800;text-align:right}
+.row small{display:block;font-size:13px;color:var(--mute)}
+</style>
+<section class="band" id="board"><div class="wrap">
+  <h2 id="b-title">Which categories jump the most</h2>
+  <p style="max-width:70ch">Each bar is the typical (median) jump in searches across five festive seasons, compared with the summer weeks before each sale. Click a category to see its chart.</p>
+  <div class="finds" id="finds"></div>
+  <div class="sort" role="group" aria-label="Sort by">
+    <button type="button" id="by-peak" aria-pressed="true">Sort by peak week</button>
+    <button type="button" id="by-sale" aria-pressed="false">Sort by sale weeks</button>
+    <button type="button" id="by-run" aria-pressed="false">Sort by Diwali run-up</button>
+  </div>
+  <div class="rows" id="rows"></div>
+</div></section>
+
+<style>
+#plan{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){#plan{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 16px 16px;margin:0 0 14px;background:var(--panel)}
+legend{font-weight:800;padding:0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px;text-align:center}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg input:checked+span{font-weight:800}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg label:has(input:focus-visible){outline:3px solid var(--mag)}
+.answer{background:var(--ink);color:var(--bg);border-radius:8px;padding:clamp(18px,3vw,28px)}
+.answer .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px;margin:14px 0}
+.answer .big b{display:block;font-size:clamp(34px,4.6vw,52px);font-weight:800;line-height:1}
+.answer .big b.m{color:light-dark(#ff6cb8,#ff6cb8)}
+.answer .big span{font-size:14px;opacity:.85}
+.answer p{margin:.4em 0;max-width:70ch}
+.warn{background:var(--mag);color:#fff;border-radius:6px;padding:8px 12px;font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:18px}
+.card svg{display:block;width:100%;height:240px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr.rec td{font-weight:800;color:var(--mag)}
+.wk{display:grid;gap:6px}
+.wkr{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px}
+.wkr .t{position:relative;height:18px}
+.wkr .t i{position:absolute;top:4px;height:10px;border-radius:5px;background:var(--sea)}
+.wkr .t u{position:absolute;top:0;width:3px;height:18px;background:var(--brown);text-decoration:none}
+.wkr span:last-child{text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ghost{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section class="band" id="planner"><div class="wrap">
+  <h2>How much stock should you order?</h2>
+  <p style="max-width:70ch">Enter your product's numbers. The planner plays out 4,000 possible festive seasons, each built from a real season in the data above plus normal week-to-week randomness, and finds the order size that earns you the most on average.</p>
+  <p class="small mute">The starting values are an example product, not real seller data. Your inputs are remembered in this browser.</p>
+  <div id="plan">
+  <form id="pform" onsubmit="return false">
+    <fieldset><legend>Your product</legend>
+      <label class="f" for="p-name">Product name</label>
+      <input type="text" id="p-name" value="Air fryer 4.5 L">
+      <label class="f" for="p-cat">Closest category (sets the festive jump)</label>
+      <select id="p-cat"></select>
+      <div class="two">
+        <div><label class="f" for="p-cost">Cost per unit (₹)</label><input type="number" id="p-cost" min="0" step="1" value="2800"></div>
+        <div><label class="f" for="p-price">Selling price (₹)</label><input type="number" id="p-price" min="0" step="1" value="3999"></div>
+      </div>
+      <label class="f" for="p-loss">Loss on each unsold unit (% of cost)</label>
+      <input type="number" id="p-loss" min="0" max="100" step="1" value="25">
+      <p class="hint">What you lose on leftovers: clearance discounts, storage, ageing stock.</p>
+    </fieldset>
+    <fieldset><legend>Your normal sales</legend>
+      <label class="f" for="p-base">Units sold in a normal week</label>
+      <input type="number" id="p-base" min="0" step="1" value="40">
+      <p class="f" style="margin-bottom:6px" id="var-l">How much a normal week varies</p>
+      <div class="seg" role="radiogroup" aria-labelledby="var-l">
+        <label><input type="radio" name="var" id="v-low" value="0.2"><span>Steady</span></label>
+        <label><input type="radio" name="var" id="v-med" value="0.35" checked><span>Some ups and downs</span></label>
+        <label><input type="radio" name="var" id="v-high" value="0.5"><span>Very jumpy</span></label>
+      </div>
+      <label class="f" for="p-stock">Stock you already have</label>
+      <input type="number" id="p-stock" min="0" step="1" value="60">
+    </fieldset>
+    <fieldset><legend>The festive jump</legend>
+      <p class="f" style="margin-bottom:6px" id="src-l">Base the jump on</p>
+      <div class="seg" role="radiogroup" aria-labelledby="src-l">
+        <label><input type="radio" name="src" id="src-mkt" value="mkt" checked><span>Market data</span></label>
+        <label><input type="radio" name="src" id="src-own" value="own"><span>My own past sales</span></label>
+      </div>
+      <div id="mkt-box">
+        <label class="f" for="p-amp">My sales swing harder than searches by</label>
+        <input type="number" id="p-amp" min="0.5" max="3" step="0.1" value="1">
+        <p class="hint">1 means your sales jump exactly as much as searches. Deals often turn searches into sales at a higher rate, so if you know last year's sales jumped more, raise this.</p>
+      </div>
+      <div id="own-box" hidden>
+        <div class="two">
+          <div><label class="f" for="p-osale">Sale weeks (× normal)</label><input type="number" id="p-osale" min="0" step="0.1" value="2"></div>
+          <div><label class="f" for="p-orun">Until Diwali (× normal)</label><input type="number" id="p-orun" min="0" step="0.1" value="1.5"></div>
+        </div>
+        <p class="hint">From last year: how many times a normal week you sold in the two sale weeks, and in the weeks after until Diwali.</p>
+      </div>
+    </fieldset>
+    <fieldset><legend>Dates</legend>
+      <div class="two">
+        <div><label class="f" for="p-sale">Sale starts</label><input type="date" id="p-sale" value="2027-09-28"></div>
+        <div><label class="f" for="p-diwali">Diwali</label><input type="date" id="p-diwali" value="2027-10-29"></div>
+      </div>
+      <p class="hint">Diwali 2027 is on 29 October. The 2027 sale dates aren't announced yet; in the last five years the big sales began 27–35 days before Diwali, so 28 Sep is an estimate. Change it once dates are out.</p>
+      <div class="two">
+        <div><label class="f" for="p-lead">Supplier delivery time (days)</label><input type="number" id="p-lead" min="0" step="1" value="21"></div>
+        <div><label class="f" for="p-buf">Time to reach the warehouse (days)</label><input type="number" id="p-buf" min="0" step="1" value="7"></div>
+      </div>
+    </fieldset>
+  </form>
+
+  <div>
+    <div class="answer" aria-live="polite">
+      <p class="small" style="opacity:.85;margin:0" id="a-for">Plan for</p>
+      <div class="big">
+        <div><b class="m" id="a-order">–</b><span>units to order now</span></div>
+        <div><b id="a-by">–</b><span>order by this date</span></div>
+        <div><b id="a-risk">–</b><span>chance of selling out</span></div>
+      </div>
+      <p id="a-say"></p>
+      <p id="a-warn" class="warn" hidden></p>
+      <div class="btns"><button type="button" class="ghost" id="copy">Copy plan as text</button><button type="button" class="ghost" id="reset">Reset to example</button></div>
+    </div>
+
+    <div class="card">
+      <h3>Compare three ways to stock up</h3>
+      <div class="scroll"><table class="stack" id="cmp"><thead><tr><th>Approach</th><th>Total stock</th><th>Chance of selling out</th><th>Units left over</th><th>Average profit</th></tr></thead><tbody></tbody></table></div>
+      <p class="small mute">Profit counts sales minus cost of all stock, plus what you get back on leftovers. Averages over 4,000 simulated seasons.</p>
+    </div>
+
+    <div class="card">
+      <h3>How much the season could sell</h3>
+      <svg id="hist" role="img" aria-label="Spread of total festive demand across simulated seasons"></svg>
+      <div class="key"><span>Simulated seasons</span><span class="d">Recommended stock</span><span class="l">Stock if sales stayed normal</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Week by week</h3>
+      <p class="small mute" style="margin-top:0">The bar spans the likely range (8 in 10 seasons land inside it); the line is the typical week.</p>
+      <div class="wk" id="weeks"></div>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<style>
+#method{background:var(--panel);border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.cols p,.cols li{max-width:70ch}
+#method h3{margin-top:18px}
+footer{padding:24px max(5vw,16px);background:var(--ink);color:var(--bg);font-size:14px}
+footer a{color:var(--bg)}
+</style>
+<section class="band" id="method"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="cols">
+    <div>
+      <h3>Why this matters</h3>
+      <p>India's online festive season is the biggest sales moment of the year. Redseer estimates it reached about $14 billion in sales in 2024 (+12%), and projected ₹1.15 lakh crore or more for 2025. For a small seller, getting stock wrong at this point means either selling out at the peak or sitting on unsold units for months.</p>
+      <h3>Where the demand data comes from</h3>
+      <p>Weekly Google Trends search interest in India (web search, all categories) for 22 shopping terms, Dec 2021 to Dec 2026, pulled on 21 December 2026. Each term is scaled 0–100 on its own, so the chart shows each category's shape over time, not how big one category is next to another.</p>
+      <h3>How the jumps are measured</h3>
+      <p>For each season, the "normal" level is the median of the 12 weeks that end a month before the sale starts (roughly June to August). Then:</p>
+      <ul>
+        <li><b>Sale weeks</b>: the average of the first two weeks from the sale start, divided by normal.</li>
+        <li><b>Sale end to Diwali</b>: the average of the remaining weeks up to and including Diwali week.</li>
+        <li><b>Peak week</b>: the highest single week from one week before the sale to one week after Diwali.</li>
+      </ul>
+      <p>The headline number for each category is the median across the five seasons, so one odd year can't skew it.</p>
+      <h3>Cleaning the data</h3>
+      <p>Three terms (smartwatch, sneakers and lehenga) were dropped. Their data shows sudden multi-week jumps of up to 15× that appear at exactly the same weeks in all three unrelated terms (March 2025 and September 2025), which points to a data glitch rather than real demand. Two weeks in February 2026 where home décor, toys and cookware spiked together, far from any sale, were smoothed using the weeks on either side.</p>
+    </div>
+    <div>
+      <h3>How the planner decides</h3>
+      <p>This is the classic "newsvendor" problem from operations research: you must choose a stock level before you know demand. Running out costs you the profit on a lost sale (price − cost). Over-stocking costs you the loss on each leftover unit. The best stock level is the point where the chance of selling out equals:</p>
+      <p style="font-weight:800">loss on a leftover ÷ (loss on a leftover + profit on a sale)</p>
+      <p>To get the spread of possible demand, each of 4,000 simulated seasons picks one of the five real seasons for that category at random, nudges it slightly (so the result isn't stuck on exactly five shapes) and then draws each week's sales with the week-to-week variation you chose. The recommended order is the stock level that maximises average profit, minus the stock you already hold. The order-by date is the sale start minus supplier delivery time and the time to get stock into the warehouse.</p>
+      <h3>Limits to keep in mind</h3>
+      <ul>
+        <li>Searches aren't sales. Search interest tells you when and how much people look; a seller's own sales may jump more or less. Use "my sales swing harder than searches" or your own past numbers if you have them.</li>
+        <li>Google Trends is sampled, so small terms can wobble from week to week.</li>
+        <li>The planner covers the festive window only (sale start to Diwali week), not restocking during the season.</li>
+        <li>It assumes no stock-outs from the supplier and one order before the season.</li>
+      </ul>
+      <h3>Sale seasons used</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Season</th><th>Big sales start</th><th>Diwali</th></tr></thead><tbody id="seas"></tbody></table></div>
+      <h3>Sources</h3>
+      <ul class="small">
+        <li><a href="https://trends.google.com/trends/explore?geo=IN&q=gift%20hamper">Google Trends, India</a></li>
+        <li><a href="https://www.fonearena.com/blog/374220/flipkart-big-billion-days-2022-date-deals-offers.html">Big Billion Days 2022: 23–30 Sep</a></li>
+        <li><a href="https://business-standard.com/companies/news/flipkart-to-host-its-big-billion-days-sale-event-from-october-8-123092801262_1.html">Big Billion Days 2023: 8–15 Oct</a></li>
+        <li><a href="https://www.fonearena.com/blog/?p=435258">Big Billion Days 2024: 27 Sep – 6 Oct</a></li>
+        <li><a href="https://gadgets.beebom.com/news/flipkart-big-billion-days-2025-sale-date-announced">Big Billion Days 2025: from 23 Sep</a></li>
+        <li><a href="https://www.fonearena.com/blog/492423/flipkart-big-billion-days-sale-2026-date.html">Big Billion Days 2026: from 9 Oct</a></li>
+        <li><a href="https://www.drikpanchang.com/hindu-festivals/diwali/diwali.html">Diwali dates (Drik Panchang)</a></li>
+        <li><a href="https://www.business-standard.com/industry/news/festive-sales-boost-e-commerce-to-14-bn-gmv-as-tier-ii-cities-lead-growth-124111401018_1.html">Redseer: 2024 festive e-commerce ~$14 bn, +12%</a></li>
+        <li><a href="https://redseer.com/reports/festive-season-2025-what-to-expect-what-to-action/">Redseer: 2025 festive outlook, ₹1.15 lakh crore+</a></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+<footer>Festive Stock Planner · built by Samarth Agarwal · demand data from Google Trends, pulled 21 Dec 2026. Not financial advice; a planning aid.</footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const x=v=>'×'+v.toFixed(1);
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const num=v=>Math.round(v).toLocaleString('en-IN');
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const start=parseD(D.start);
+const wkDate=i=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*i);
+const fmtD=(d,y)=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const cats=D.cats;
+const byId=Object.fromEntries(cats.map(c=>[c.id,c]));
+const groups=[...new Set(cats.map(c=>c.group))];
+const opts=groups.map(g=>`<optgroup label="${esc(g)}">`+cats.filter(c=>c.group===g).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'</optgroup>').join('');
+$('cat').innerHTML=opts;$('p-cat').innerHTML=opts;$('p-cat').value='air fryer';
+
+let store={};try{store=JSON.parse(localStorage.getItem('fsp')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('fsp',JSON.stringify(store))}catch(e){}};
+
+/* ---------- Explorer ---------- */
+let cur=store.cat&&byId[store.cat]?store.cat:'gift hamper';
+function phrase(c){
+  const big=c.run>c.sale;
+  if(c.peak<1.05)return `${c.name}: no real festive jump`;
+  return big?`${c.name}: searches peak around Diwali at ${x(c.peak)}`:`${c.name}: the jump comes in the sale weeks`;
+}
+function sub(c){
+  if(c.peak<1.05)return `Searches for ${c.term} stay flat or dip during the festive season. Don't stock up much more than normal.`;
+  if(c.run<1)return `Searches rise ${x(c.sale)} during the sale weeks, then fall below normal until Diwali, because many buyers already bought in the sale. Get stock in before the sale starts.`;
+  if(c.run>c.sale)return `Searches rise ${x(c.sale)} in the sale weeks but keep climbing to ${x(c.run)} on average until Diwali. Most demand comes late, so stock needs to last.`;
+  return `Searches rise ${x(c.sale)} in the sale weeks and stay around ${x(c.run)} until Diwali.`;
+}
+function showCat(id){
+  cur=id;store.cat=id;save();
+  const c=byId[id];$('cat').value=id;
+  $('ex-title').textContent=phrase(c);$('ex-sub').textContent=sub(c);
+  $('s-sale').textContent=x(c.sale);$('s-run').textContent=x(c.run);$('s-peak').textContent=x(c.peak);
+  const mx=Math.max(...c.seasons.map(s=>s.peak),1.5);
+  $('yrs').innerHTML=c.seasons.map(s=>`<span>${s.y}</span><i style="width:${(s.peak/mx*100).toFixed(1)}%"></i><b>${x(s.peak)}</b>`).join('');
+  drawChart();
+}
+const svg=$('chart'),tip=$('tip');
+function drawChart(){
+  const c=byId[cur],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const m={l:34,r:12,t:28,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b,n=c.w.length;
+  const X=i=>m.l+i/(n-1)*iw,Y=v=>m.t+ih-v/100*ih;
+  let s='';
+  for(const v of [0,25,50,75,100])s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  for(const se of D.seasons){
+    s+=`<rect x="${X(se.si)}" y="${m.t}" width="${Math.max(2,X(se.di+1)-X(se.si))}" height="${ih}" fill="var(--sea)"/>`;
+    s+=`<line x1="${X(se.di)}" x2="${X(se.di)}" y1="${m.t-6}" y2="${m.t+ih}" stroke="var(--mag)" stroke-width="2"/>`;
+    const lx=X(se.di),an=lx>W-48?'end':'middle';s+=`<text x="${an==='end'?W-2:lx}" y="${m.t-10}" text-anchor="${an}" font-size="12" font-weight="600" fill="var(--mag)">${W<560?'':'Diwali '}’${se.y.slice(2)}</text>`;
+  }
+  for(let yr=2022;yr<=2026;yr++){const i=Math.round((new Date(yr,0,1)-start)/6048e5);if(i>0&&i<n)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${yr}</text>`}
+  s+=`<path d="${c.w.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--brown)" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<line id="xh" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" stroke-dasharray="3 3" opacity="0"/><circle id="xd" r="5" fill="var(--brown)" stroke="var(--panel)" stroke-width="2" opacity="0"/>`;
+  s+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  svg.innerHTML=s;
+  const hit=$('hit'),xh=$('xh'),xd=$('xd');
+  const move=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-m.l)/iw*(n-1))));
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.setAttribute('opacity',.6);xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(c.w[i]));xd.setAttribute('opacity',1);
+    const se=D.seasons.find(q=>i>=q.si&&i<=q.di);
+    tip.textContent=`Week of ${fmtD(wkDate(i),1)}: ${c.w[i]}${se?' · sale season':''}`;tip.style.left=Math.min(Math.max(X(i),90),W-90)+'px';tip.style.top=Y(c.w[i])+'px';tip.style.opacity=1};
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{tip.style.opacity=0;xh.setAttribute('opacity',0);xd.setAttribute('opacity',0)});
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+$('cat').addEventListener('change',e=>showCat(e.target.value));
+$('to-plan').addEventListener('click',()=>{$('p-cat').value=cur;$('p-cat').dispatchEvent(new Event('change',{bubbles:true}))});
+
+/* ---------- Leaderboard ---------- */
+let sortKey='peak';
+function board(){
+  const list=[...cats].sort((a,b)=>b[sortKey]-a[sortKey]);
+  const mx=Math.max(...list.map(c=>c[sortKey]));
+  $('rows').innerHTML=list.map(c=>`<button type="button" class="row" data-id="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(c.group)}</small></span><span><span class="bar${c[sortKey]<1?' dip':''}" style="display:block;width:${(c[sortKey]/mx*100).toFixed(1)}%"></span><small>sale weeks ${x(c.sale)} · until Diwali ${x(c.run)} · peak ${x(c.peak)}</small></span><span class="v">${x(c[sortKey])}</span></button>`).join('');
+  for(const b of ['peak','sale','run'])$('by-'+b).setAttribute('aria-pressed',b===sortKey);
+}
+$('rows').addEventListener('click',e=>{const r=e.target.closest('.row');if(r){showCat(r.dataset.id);document.getElementById('explorer').scrollIntoView()}});
+for(const b of ['peak','sale','run'])$('by-'+b).addEventListener('click',()=>{sortKey=b;board()});
+{
+  const top=[...cats].sort((a,b)=>b.peak-a.peak)[0];
+  const dips=cats.filter(c=>c.run<1&&c.peak>=1.05).map(c=>c.name.toLowerCase());
+  const flat=cats.filter(c=>c.peak<1.05).map(c=>c.name);
+  const sale=[...cats].sort((a,b)=>b.sale-a.sale)[0];
+  const f=[[x(top.peak),`${top.name} have the biggest single-week jump, arriving in Diwali week, well after the big sales end.`],
+    [x(sale.sale),`${sale.name} jump the most in the sale weeks themselves.`],
+    [dips.length+' categories',`(${dips.join(', ')}) fall below normal between the sale and Diwali. Buyers who were waiting for a deal have already bought.`]];
+  if(flat.length)f.push(['No jump',`${flat.join(', ')} barely move during the festive season, so stocking up for it is a mistake.`]);
+  $('finds').innerHTML=f.map(([b,t])=>`<div class="find"><b>${esc(b)}</b>${esc(t)}</div>`).join('');
+}
+$('seas').innerHTML=D.seasons.map(s=>`<tr><td>${s.y}</td><td>${fmtD(parseD(s.sale),1)}</td><td>${fmtD(parseD(s.diwali),1)}</td></tr>`).join('');
+
+/* ---------- Planner ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function normal(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function gamma(r,k){const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let z,v;do{z=normal(r);v=1+c*z}while(v<=0);v=v*v*v;const u=r();if(u<1-.0331*z**4||Math.log(u)<.5*z*z+d*(1-v+Math.log(v)))return d*v}}
+const q=(a,p)=>a[Math.min(a.length-1,Math.max(0,Math.ceil(p*a.length)-1))];
+const fields=['p-name','p-cat','p-cost','p-price','p-loss','p-base','p-stock','p-amp','p-osale','p-orun','p-sale','p-diwali','p-lead','p-buf'];
+const defaults={};for(const f of fields)defaults[f]=$(f).value;
+function read(){
+  const v=f=>$(f).value,n=f=>Math.max(0,parseFloat($(f).value)||0);
+  return{name:v('p-name').trim()||'your product',cat:byId[v('p-cat')],cost:n('p-cost'),price:n('p-price'),loss:Math.min(100,n('p-loss'))/100,base:n('p-base'),stock:n('p-stock'),
+    cv:parseFloat(document.querySelector('input[name=var]:checked').value),own:$('src-own').checked,amp:Math.min(3,Math.max(.5,parseFloat(v('p-amp'))||1)),osale:n('p-osale'),orun:n('p-orun'),
+    sale:v('p-sale'),diwali:v('p-diwali'),lead:n('p-lead'),buf:n('p-buf')};
+}
+function simulate(p){
+  const s0=parseD(p.sale),dw=parseD(p.diwali);
+  const days=Math.round((dw-s0)/864e5);
+  const weeks=Math.max(1,Math.ceil((days+1)/7));
+  const prof=p.own?[{sale:p.osale,run:p.orun}]:p.cat.seasons.map(s=>({sale:1+p.amp*(s.sale-1),run:1+p.amp*(s.run-1)}));
+  const jit=p.own?.15:.1,k=1/(p.cv*p.cv),N=4000,r=rng(20271029);
+  const tot=new Float64Array(N),wk=Array.from({length:weeks},()=>new Float64Array(N));
+  for(let i=0;i<N;i++){
+    const pr=prof[Math.floor(r()*prof.length)];
+    const ms=Math.max(.05,pr.sale*Math.exp(jit*normal(r))),mr=Math.max(.05,pr.run*Math.exp(jit*normal(r)));
+    let t=0;
+    for(let w=0;w<weeks;w++){const mean=p.base*(w<2?ms:mr);const d=mean>0?gamma(r,k)*mean/k:0;wk[w][i]=d;t+=d}
+    tot[i]=t;
+  }
+  const sorted=Float64Array.from(tot).sort();
+  const over=p.cost*p.loss,under=p.price-p.cost;
+  const evalS=S=>{let sold=0,left=0,out=0;for(let i=0;i<N;i++){const d=tot[i];if(d>=S){sold+=S;out++}else{sold+=d;left+=S-d}}
+    sold/=N;left/=N;return{S,risk:out/N,left,profit:p.price*sold-p.cost*S+p.cost*(1-p.loss)*left}};
+  const cr=under>0?under/(under+over||1e-9):0;
+  const best=under>0&&p.base>0?Math.ceil(q(sorted,Math.min(.999,cr))):0;
+  const naive=Math.round(p.base*weeks),safe=Math.ceil(q(sorted,.95));
+  return{weeks,s0,dw,sorted,wk,cr,best:evalS(Math.max(best,0)),naive:evalS(naive),safe:evalS(safe),N};
+}
+const hist=$('hist');let last=null;
+function drawHist(){
+  if(!last)return;const W=hist.clientWidth,H=hist.clientHeight;if(!W)return;
+  const a=last.sorted,lo=0,hi=Math.max(q(a,.995),last.best.S,last.naive.S)*1.05||1,B=36,bins=new Array(B).fill(0);
+  for(const v of a){const b=Math.min(B-1,Math.floor((v-lo)/(hi-lo)*B));if(b>=0)bins[b]++}
+  const m={l:12,r:12,t:24,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,mx=Math.max(...bins),bw=iw/B;
+  const X=v=>m.l+(v-lo)/(hi-lo)*iw;
+  let s=bins.map((c,i)=>`<rect x="${(m.l+i*bw+1).toFixed(1)}" y="${(m.t+ih-c/mx*ih).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${(c/mx*ih).toFixed(1)}" rx="2" fill="var(--sea)"><title>${num(lo+i*(hi-lo)/B)}–${num(lo+(i+1)*(hi-lo)/B)} units: ${(c/last.N*100).toFixed(1)}% of seasons</title></rect>`).join('');
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="var(--mute)"/>`;
+  for(let i=0;i<=4;i++){const v=hi*i/4;s+=`<text x="${X(v)}" y="${H-10}" text-anchor="${i?i===4?'end':'middle':'start'}" font-size="12" fill="var(--mute)">${num(v)}</text>`}
+  const mark=(v,col,lab,dash,anchorTop)=>{const xx=Math.min(W-m.r,Math.max(m.l,X(v)));const right=xx>W*.6;return`<line x1="${xx}" x2="${xx}" y1="${m.t-4}" y2="${m.t+ih}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/><text x="${xx+(right?-6:6)}" y="${anchorTop}" text-anchor="${right?'end':'start'}" font-size="13" font-weight="800" fill="${col}">${lab}</text>`};
+  s+=mark(last.naive.S,'var(--brown)','Normal: '+num(last.naive.S),1,m.t+12);
+  s+=mark(last.best.S,'var(--mag)','Recommended: '+num(last.best.S),0,m.t+30);
+  hist.innerHTML=s;
+}
+const ro2=new ResizeObserver(drawHist);ro2.observe(hist);
+let planText='';
+function run(){
+  const p=read();
+  store.inputs=Object.fromEntries(fields.map(f=>[f,$(f).value]));store.var=document.querySelector('input[name=var]:checked').id;store.src=p.own?'own':'mkt';save();
+  $('mkt-box').hidden=p.own;$('own-box').hidden=!p.own;
+  const warn=[];
+  if(!p.sale||!p.diwali||parseD(p.diwali)<parseD(p.sale)){$('a-warn').textContent='Diwali needs to be on or after the sale start date.';$('a-warn').hidden=false;return}
+  if(p.price<=p.cost)warn.push('Your selling price is at or below cost, so every extra unit loses money. The planner suggests holding no extra stock.');
+  if(p.base<=0)warn.push('Enter how many units you sell in a normal week.');
+  const r=simulate(p);last=r;
+  const order=Math.max(0,r.best.S-Math.round(p.stock));
+  const by=new Date(r.s0);by.setDate(by.getDate()-Math.round(p.lead+p.buf));
+  const today=new Date();today.setHours(0,0,0,0);
+  if(by<today)warn.push(`That order date (${fmtD(by,1)}) has already passed. Ask your supplier for faster delivery, or plan with the stock you can get in time.`);
+  $('a-for').textContent=`Plan for ${p.name} · ${r.weeks} festive weeks, ${fmtD(r.s0)} to Diwali on ${fmtD(r.dw,1)}`;
+  $('a-order').textContent=num(order);
+  $('a-by').textContent=fmtD(by);
+  $('a-risk').textContent=Math.round(r.best.risk*100)+'%';
+  const gain=r.best.profit-r.naive.profit;
+  const lossTxt=inr(p.cost*p.loss);
+  $('a-say').textContent=`Hold ${num(r.best.S)} units in total for the season (you have ${num(p.stock)}, so order ${num(order)}). Each lost sale costs you ${inr(Math.max(0,p.price-p.cost))} in profit, while each leftover unit costs about ${lossTxt}, so it pays to accept a ${Math.round(r.best.risk*100)}% chance of selling out rather than over-stocking. `+(Math.abs(gain)>=1?`Compared with stocking as if sales stayed normal (${num(r.naive.S)} units), this earns about ${inr(gain)} more on average.`:'');
+  $('a-warn').hidden=!warn.length;$('a-warn').textContent=warn.join(' ');
+  const rows=[['Stock as if sales stay normal',r.naive],['Recommended',r.best],['Play it safe (95% covered)',r.safe]];
+  $('cmp').tBodies[0].innerHTML=rows.map(([n,v])=>`<tr class="${n==='Recommended'?'rec':''}"><td>${n}</td><td>${num(v.S)}</td><td>${Math.round(v.risk*100)}%</td><td>${num(v.left)}</td><td>${inr(v.profit)}</td></tr>`).join('');
+  const qs=r.wk.map(a=>{const s=Float64Array.from(a).sort();return[q(s,.1),q(s,.5),q(s,.9)]});
+  const mx=Math.max(...qs.map(v=>v[2]),1);
+  $('weeks').innerHTML=qs.map((v,w)=>{const d=new Date(r.s0);d.setDate(d.getDate()+7*w);return`<div class="wkr"><span>${w<2?'Sale':'Run-up'} · ${fmtD(d)}</span><span class="t"><i style="left:${(v[0]/mx*100).toFixed(1)}%;width:${Math.max(1,(v[2]-v[0])/mx*100).toFixed(1)}%"></i><u style="left:calc(${(v[1]/mx*100).toFixed(1)}% - 1px)"></u></span><span>${num(v[0])}–${num(v[2])} units</span></div>`}).join('');
+  drawHist();
+  planText=`Festive stock plan: ${p.name}\nSeason: ${fmtD(r.s0,1)} (sale start) to ${fmtD(r.dw,1)} (Diwali), ${r.weeks} weeks\nDemand basis: ${p.own?'my own past sales':p.cat.name+' (Google Trends, 5 seasons)'}\nTotal stock to hold: ${num(r.best.S)} units\nOrder now: ${num(order)} units, by ${fmtD(by,1)}\nChance of selling out: ${Math.round(r.best.risk*100)}%\nAverage leftover: ${num(r.best.left)} units\nAverage profit: ${inr(r.best.profit)} (vs ${inr(r.naive.profit)} if stocked as if sales stayed normal)`;
+}
+let t;
+$('pform').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,150)});
+$('pform').addEventListener('change',()=>{clearTimeout(t);t=setTimeout(run,50)});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked here'}setTimeout(()=>$('copy').textContent='Copy plan as text',1800)});
+$('reset').addEventListener('click',()=>{for(const f of fields)$(f).value=defaults[f];$('v-med').checked=true;$('src-mkt').checked=true;run()});
+
+if(store.inputs)for(const f of fields)if(store.inputs[f]!=null&&$(f))$(f).value=store.inputs[f];
+if(store.var&&$(store.var))$(store.var).checked=true;
+if(store.src)$('src-'+store.src).checked=true;
+if(!byId[$('p-cat').value])$('p-cat').value='air fryer';
+showCat(cur);board();run();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
