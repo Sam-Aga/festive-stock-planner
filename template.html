@@ -348,6 +348,7 @@ function sub(c){
   if(c.peak<1.05)return `Searches for ${c.term} stay flat or dip during the festive season. Don't stock up much more than normal.`;
   if(c.run<0.95)return `Searches rise ${x(c.sale)} during the sale weeks, then fall below normal until Diwali, possibly because some buyers already bought in the sale. Get stock in before the sale starts.`;
   if(c.run>c.sale&&x(c.run)!==x(c.sale))return `Searches rise ${x(c.sale)} in the sale weeks but keep climbing to ${x(c.run)} on average until Diwali. Most demand comes late, so stock needs to last.`;
+  if(x(c.run)==='×1.0'&&x(c.sale)!=='×1.0')return `Searches rise ${x(c.sale)} in the sale weeks, then drop back to about normal until Diwali.`;
   return `Searches rise ${x(c.sale)} in the sale weeks and stay around ${x(c.run)} until Diwali.`;
 }
 function showCat(id){
@@ -466,12 +467,12 @@ function simulate(p){
   const naive=Math.round(p.base*(days+1)/7),safe=Math.ceil(q(sorted,.95));
   // the seller can't hold less than they already own
   const stk=Math.round(p.stock),held=Math.max(best,0,stk);
-  return{weeks,days,s0,dw,sorted,wk,cr,ideal:Math.max(best,0),best:evalS(held),naive:evalS(Math.max(naive,stk)),safe:evalS(Math.max(safe,stk)),N};
+  return{weeks,days,s0,dw,sorted,wk,cr,ideal:Math.max(best,0),naiveLevel:naive,safeLevel:safe,best:evalS(held),naive:evalS(Math.max(naive,stk)),safe:evalS(Math.max(safe,stk)),N};
 }
 const hist=$('hist');let last=null;
 function drawHist(){
   if(!last)return;const W=hist.clientWidth,H=hist.clientHeight;if(!W)return;
-  const a=last.sorted,lo=0,hi=Math.max(q(a,.995),last.best.S,last.naive.S)*1.05||1,B=36,bins=new Array(B).fill(0);
+  const a=last.sorted,lo=0,hi=Math.max(q(a,.995),last.best.S,last.naive.S,last.naiveLevel)*1.05||1,B=36,bins=new Array(B).fill(0);
   for(const v of a){const b=Math.min(B-1,Math.floor((v-lo)/(hi-lo)*B));if(b>=0)bins[b]++}
   const m={l:12,r:12,t:24,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,mx=Math.max(...bins),bw=iw/B;
   const X=v=>m.l+(v-lo)/(hi-lo)*iw;
@@ -482,8 +483,8 @@ function drawHist(){
   const line=(v,col,dash)=>`<line x1="${px(v)}" x2="${px(v)}" y1="${m.t-4}" y2="${m.t+ih}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/>`;
   const label=(v,col,lab,y)=>{const xx=px(v),right=xx>W*.6;return`<text x="${xx+(right?-6:6)}" y="${y}" text-anchor="${right?'end':'start'}" font-size="13" font-weight="800" fill="${col}" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${lab}</text>`};
   const heldLab=(last.best.S===last.ideal?'Recommended: ':'Your stock: ')+num(last.best.S);
-  s+=line(last.naive.S,'var(--brown)',1)+line(last.best.S,'var(--mag)',0);
-  s+=label(last.naive.S,'var(--brown)','Normal: '+num(last.naive.S),m.t+12)+label(last.best.S,'var(--mag)',heldLab,m.t+30);
+  s+=line(last.naiveLevel,'var(--brown)',1)+line(last.best.S,'var(--mag)',0);
+  s+=label(last.naiveLevel,'var(--brown)','Normal: '+num(last.naiveLevel),m.t+12)+label(last.best.S,'var(--mag)',heldLab,m.t+30);
   hist.innerHTML=s;
 }
 const ro2=new ResizeObserver(drawHist);ro2.observe(hist);
@@ -526,6 +527,8 @@ function run(){
   const lossTxt=inr(p.cost*p.loss);
   if(order>0){
     $('a-say').textContent=`Hold ${num(held)} units in total for the season (you have ${num(stk)}, so order ${num(order)}). Each lost sale costs you ${inr(Math.max(0,p.price-p.cost))} in profit, while each leftover unit costs about ${lossTxt}, so it pays to accept a ${Math.round(r.best.risk*100)}% chance of selling out rather than over-stocking. `+(Math.abs(gain)>=1?`Compared with stocking as if sales stayed normal (${num(r.naive.S)} units), this earns about ${inr(gain)} more on average.`:'');
+  }else if(stk===0){
+    $('a-say').textContent=p.base<=0?'':p.price<=p.cost?"Don't order any stock: your selling price is at or below cost, so every unit would lose money.":'The ideal order for this season is 0 units.';
   }else{
     const extra=stk-r.ideal;
     const why=p.price<=p.cost?' Because your selling price is at or below cost, the ideal is to hold no extra stock at all.':'';
@@ -533,8 +536,9 @@ function run(){
   }
   $('a-warn').hidden=!warn.length;$('a-warn').textContent=warn.join(' ');
   $('copy').disabled=false;
-  const rows=[['Stock as if sales stay normal',r.naive],['Recommended',r.best],['Play it safe (95% covered)',r.safe]];
-  $('cmp').tBodies[0].innerHTML=rows.map(([n,v])=>`<tr class="${n==='Recommended'?'rec':''}"><td>${n}</td><td>${num(v.S)}</td><td>${Math.round(v.risk*100)}%</td><td>${num(v.left)}</td><td>${inr(v.profit)}</td></tr>`).join('');
+  // [name, result, the row's own level, how to describe that level, highlight?]
+  const rows=[['Stock as if sales stay normal',r.naive,r.naiveLevel,'',0],['Recommended',r.best,r.ideal,'ideal ',1],['Play it safe (95% covered)',r.safe,r.safeLevel,'',0]];
+  $('cmp').tBodies[0].innerHTML=rows.map(([n,v,lvl,pre,rec])=>`<tr class="${rec?'rec':''}"><td>${n}${stk>lvl?` (${pre}${num(lvl)}, you own ${num(stk)})`:''}</td><td>${num(v.S)}</td><td>${Math.round(v.risk*100)}%</td><td>${num(v.left)}</td><td>${inr(v.profit)}</td></tr>`).join('');
   const qs=r.wk.map(a=>{const s=Float64Array.from(a).sort();return[q(s,.1),q(s,.5),q(s,.9)]});
   const mx=Math.max(...qs.map(v=>v[2]),1);
   $('weeks').innerHTML=qs.map((v,w)=>{const d=new Date(r.s0);d.setDate(d.getDate()+7*w);const dl=Math.min(7,len-7*w);return`<div class="wkr"><span>${w<2?'Sale':'Run-up'} · ${fmtD(d)}${dl<7?` (${dl} day${dl>1?'s':''})`:''}</span><span class="t"><i style="left:${(v[0]/mx*100).toFixed(1)}%;width:${Math.max(1,(v[2]-v[0])/mx*100).toFixed(1)}%"></i><u style="left:calc(${(v[1]/mx*100).toFixed(1)}% - 1px)"></u></span><span>${num(v[0])}–${num(v[2])} units</span></div>`}).join('');
