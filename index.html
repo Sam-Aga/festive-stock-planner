@@ -33,6 +33,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);displa
 nav b{font-weight:800;font-size:18px;margin-right:auto}
 nav a{color:var(--bg);text-decoration:none;font-weight:600;padding:10px 4px}
 nav a:hover{text-decoration:underline}
+@media(max-width:600px){nav{position:static}html{scroll-padding-top:12px}}
 </style>
 <nav aria-label="Sections"><b>Festive Stock Planner</b><a href="#explorer">Demand explorer</a><a href="#planner">Stock planner</a><a href="#method">How it works</a></nav>
 
@@ -237,7 +238,7 @@ tr.rec td{font-weight:800;color:var(--mag)}
 
     <div class="card">
       <h3>Week by week</h3>
-      <p class="small mute" style="margin-top:0">The bar spans the likely range (8 in 10 seasons land inside it); the line is the typical week.</p>
+      <p class="small mute" style="margin-top:0">The bar spans the likely range (8 in 10 seasons land inside it); the line is the typical week. Run-up weeks all use the same average jump, so the real peak week can be higher.</p>
       <div class="wk" id="weeks"></div>
     </div>
   </div>
@@ -269,13 +270,13 @@ footer a{color:var(--bg)}
       </ul>
       <p>The headline number for each category is the median across the five seasons, so one odd year can't skew it.</p>
       <h3>Cleaning the data</h3>
-      <p>Three terms (smartwatch, sneakers and lehenga) were dropped. Their data shows sudden multi-week jumps of up to 15× that appear at exactly the same weeks in all three unrelated terms (March 2025 and September 2025), which points to a data glitch rather than real demand. Two weeks in February 2026 where home décor, toys and cookware spiked together, far from any sale, were smoothed using the weeks on either side.</p>
+      <p>Three terms (smartwatch, sneakers and lehenga) were dropped. Their data shows sudden multi-week jumps of up to 15× that appear at exactly the same weeks in all three unrelated terms (March 2025 and September 2025), which points to a data glitch rather than real demand. Two weeks in February 2026 where home décor, toys and cookware spiked together, far from any sale, were smoothed using the weeks on either side. Cookware searches also jump from about 32 to between 36 and 67 in the weeks starting 26 July to 13 September 2026, then fall back to about 29. This was left uncorrected; because most of it falls inside the 2026 "normal" window, the 2026 cookware figures may be too low.</p>
     </div>
     <div>
       <h3>How the planner decides</h3>
       <p>This is the classic "newsvendor" problem from operations research: you must choose a stock level before you know demand. Running out costs you the profit on a lost sale (price − cost). Over-stocking costs you the loss on each leftover unit. The best stock level is the point where the chance of selling out equals:</p>
       <p style="font-weight:800">loss on a leftover ÷ (loss on a leftover + profit on a sale)</p>
-      <p>To get the spread of possible demand, each of 4,000 simulated seasons picks one of the five real seasons for that category at random, nudges it slightly (so the result isn't stuck on exactly five shapes) and then draws each week's sales with the week-to-week variation you chose. The recommended order is the stock level that maximises average profit, minus the stock you already hold. The order-by date is the sale start minus supplier delivery time and the time to get stock into the warehouse.</p>
+      <p>To get the spread of possible demand, each of 4,000 simulated seasons picks one of the five real seasons for that category at random, nudges it slightly (so the result isn't stuck on exactly five shapes) and then draws each week's sales with the week-to-week variation you chose. If the season doesn't divide into whole weeks, the last part-week's demand is scaled to its number of days. The recommended order is the stock level that maximises average profit, minus the stock you already hold. The order-by date is the sale start minus supplier delivery time and the time to get stock into the warehouse.</p>
       <h3>Limits to keep in mind</h3>
       <ul>
         <li>Searches aren't sales. Search interest tells you when and how much people look; a seller's own sales may jump more or less. Use "my sales swing harder than searches" or your own past numbers if you have them.</li>
@@ -309,7 +310,7 @@ const D=JSON.parse(document.getElementById('data').textContent);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const x=v=>'×'+v.toFixed(1);
-const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const inr=v=>(Math.round(v)<0?'-₹':'₹')+Math.abs(Math.round(v)).toLocaleString('en-IN');
 const num=v=>Math.round(v).toLocaleString('en-IN');
 const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const start=parseD(D.start);
@@ -326,15 +327,27 @@ const save=()=>{try{localStorage.setItem('fsp',JSON.stringify(store))}catch(e){}
 
 /* ---------- Explorer ---------- */
 let cur=store.cat&&byId[store.cat]?store.cat:'gift hamper';
+for(const c of cats){
+  const offs=D.seasons.map(s=>{let bi=s.si-1;for(let i=s.si-1;i<=s.di+1;i++)if(c.w[i]>c.w[bi])bi=i;return bi-s.di}).sort((a,b)=>a-b);
+  c.peakOff=offs[Math.floor(offs.length/2)];
+}
 function phrase(c){
-  const big=c.run>c.sale;
   if(c.peak<1.05)return `${c.name}: no real festive jump`;
-  return big?`${c.name}: searches peak around Diwali at ${x(c.peak)}`:`${c.name}: the jump comes in the sale weeks`;
+  if(c.peakOff>=-1)return `${c.name}: searches peak around Diwali at ${x(c.peak)}`;
+  if(c.peakOff<=-4)return `${c.name}: the jump comes in the sale weeks`;
+  return `${c.name}: searches peak between the sale and Diwali at ${x(c.peak)}`;
+}
+function peakWhen(off){
+  if(off===0)return 'in Diwali week';
+  if(off===-1)return 'the week before Diwali';
+  if(off===1)return 'the week after Diwali';
+  if(off<=-4)return 'during the sale weeks';
+  return `about ${-off} weeks before Diwali`;
 }
 function sub(c){
   if(c.peak<1.05)return `Searches for ${c.term} stay flat or dip during the festive season. Don't stock up much more than normal.`;
-  if(c.run<1)return `Searches rise ${x(c.sale)} during the sale weeks, then fall below normal until Diwali, because many buyers already bought in the sale. Get stock in before the sale starts.`;
-  if(c.run>c.sale)return `Searches rise ${x(c.sale)} in the sale weeks but keep climbing to ${x(c.run)} on average until Diwali. Most demand comes late, so stock needs to last.`;
+  if(c.run<0.95)return `Searches rise ${x(c.sale)} during the sale weeks, then fall below normal until Diwali, possibly because some buyers already bought in the sale. Get stock in before the sale starts.`;
+  if(c.run>c.sale&&x(c.run)!==x(c.sale))return `Searches rise ${x(c.sale)} in the sale weeks but keep climbing to ${x(c.run)} on average until Diwali. Most demand comes late, so stock needs to last.`;
   return `Searches rise ${x(c.sale)} in the sale weeks and stay around ${x(c.run)} until Diwali.`;
 }
 function showCat(id){
@@ -387,12 +400,12 @@ $('rows').addEventListener('click',e=>{const r=e.target.closest('.row');if(r){sh
 for(const b of ['peak','sale','run'])$('by-'+b).addEventListener('click',()=>{sortKey=b;board()});
 {
   const top=[...cats].sort((a,b)=>b.peak-a.peak)[0];
-  const dips=cats.filter(c=>c.run<1&&c.peak>=1.05).map(c=>c.name.toLowerCase());
+  const dips=cats.filter(c=>c.run<0.95&&c.peak>=1.05).map(c=>c.name.toLowerCase());
   const flat=cats.filter(c=>c.peak<1.05).map(c=>c.name);
   const sale=[...cats].sort((a,b)=>b.sale-a.sale)[0];
-  const f=[[x(top.peak),`${top.name} have the biggest single-week jump, arriving in Diwali week, well after the big sales end.`],
+  const f=[[x(top.peak),`${top.name} have the biggest single-week jump. The peak usually comes ${peakWhen(top.peakOff)}${top.peakOff>=-1?', after the big sales end':''}.`],
     [x(sale.sale),`${sale.name} jump the most in the sale weeks themselves.`],
-    [dips.length+' categories',`(${dips.join(', ')}) fall below normal between the sale and Diwali. Buyers who were waiting for a deal have already bought.`]];
+    [dips.length+' categories',`(${dips.join(', ')}) fall below normal between the sale and Diwali, possibly because some buyers already bought in the sale.`]];
   if(flat.length)f.push(['No jump',`${flat.join(', ')} barely move during the festive season, so stocking up for it is a mistake.`]);
   $('finds').innerHTML=f.map(([b,t])=>`<div class="find"><b>${esc(b)}</b>${esc(t)}</div>`).join('');
 }
@@ -406,10 +419,29 @@ const q=(a,p)=>a[Math.min(a.length-1,Math.max(0,Math.ceil(p*a.length)-1))];
 const fields=['p-name','p-cat','p-cost','p-price','p-loss','p-base','p-stock','p-amp','p-osale','p-orun','p-sale','p-diwali','p-lead','p-buf'];
 const defaults={};for(const f of fields)defaults[f]=$(f).value;
 function read(){
-  const v=f=>$(f).value,n=f=>Math.max(0,parseFloat($(f).value)||0);
-  return{name:v('p-name').trim()||'your product',cat:byId[v('p-cat')],cost:n('p-cost'),price:n('p-price'),loss:Math.min(100,n('p-loss'))/100,base:n('p-base'),stock:n('p-stock'),
-    cv:parseFloat(document.querySelector('input[name=var]:checked').value),own:$('src-own').checked,amp:Math.min(3,Math.max(.5,parseFloat(v('p-amp'))||1)),osale:n('p-osale'),orun:n('p-orun'),
-    sale:v('p-sale'),diwali:v('p-diwali'),lead:n('p-lead'),buf:n('p-buf')};
+  const notes=[],own=$('src-own').checked;
+  const v=f=>$(f).value;
+  // clamp a number field, and say so if the value had to change
+  const clamp=(f,label,lo,hi,fb,show=true)=>{
+    const typed=parseFloat(v(f)),used=Math.min(hi,Math.max(lo,typed||fb));
+    if(show&&!isNaN(typed)&&used!==typed)notes.push(`${label}: you entered ${typed}, so the planner used ${used}.`);
+    return used;
+  };
+  const n=(f,label,show)=>clamp(f,label,0,Infinity,0,show);
+  return{name:v('p-name').trim()||'your product',cat:byId[v('p-cat')],cost:n('p-cost','Cost per unit'),price:n('p-price','Selling price'),loss:clamp('p-loss','Loss on each unsold unit (%)',0,100,0)/100,base:n('p-base','Units sold in a normal week'),stock:n('p-stock','Stock you already have'),
+    cv:parseFloat(document.querySelector('input[name=var]:checked').value),own,amp:clamp('p-amp','Sales swing harder than searches by',.5,3,1,!own),osale:n('p-osale','Sale weeks (× normal)',own),orun:n('p-orun','Until Diwali (× normal)',own),
+    sale:v('p-sale'),diwali:v('p-diwali'),lead:n('p-lead','Supplier delivery time (days)'),buf:n('p-buf','Time to reach the warehouse (days)'),notes};
+}
+// returns a message if the dates can't be used, or '' if they're fine
+function dateProblem(sale,diwali){
+  if(!sale||!diwali)return 'Enter both the sale start date and the Diwali date.';
+  const ys=+sale.split('-')[0],yd=+diwali.split('-')[0];
+  if(!(ys>=2020&&ys<=2100&&yd>=2020&&yd<=2100))return 'Dates need a year between 2020 and 2100.';
+  const days=Math.round((parseD(diwali)-parseD(sale))/864e5);
+  if(isNaN(days))return 'Enter both the sale start date and the Diwali date.';
+  if(days<0)return 'Diwali needs to be on or after the sale start date.';
+  if(days+1>84)return `The season from sale start to Diwali can be at most 84 days; these dates give ${days+1} days.`;
+  return '';
 }
 function simulate(p){
   const s0=parseD(p.sale),dw=parseD(p.diwali);
@@ -422,7 +454,7 @@ function simulate(p){
     const pr=prof[Math.floor(r()*prof.length)];
     const ms=Math.max(.05,pr.sale*Math.exp(jit*normal(r))),mr=Math.max(.05,pr.run*Math.exp(jit*normal(r)));
     let t=0;
-    for(let w=0;w<weeks;w++){const mean=p.base*(w<2?ms:mr);const d=mean>0?gamma(r,k)*mean/k:0;wk[w][i]=d;t+=d}
+    for(let w=0;w<weeks;w++){const mean=p.base*(w<2?ms:mr)*Math.min(7,days+1-7*w)/7;const d=mean>0?gamma(r,k)*mean/k:0;wk[w][i]=d;t+=d}
     tot[i]=t;
   }
   const sorted=Float64Array.from(tot).sort();
@@ -431,8 +463,10 @@ function simulate(p){
     sold/=N;left/=N;return{S,risk:out/N,left,profit:p.price*sold-p.cost*S+p.cost*(1-p.loss)*left}};
   const cr=under>0?under/(under+over||1e-9):0;
   const best=under>0&&p.base>0?Math.ceil(q(sorted,Math.min(.999,cr))):0;
-  const naive=Math.round(p.base*weeks),safe=Math.ceil(q(sorted,.95));
-  return{weeks,s0,dw,sorted,wk,cr,best:evalS(Math.max(best,0)),naive:evalS(naive),safe:evalS(safe),N};
+  const naive=Math.round(p.base*(days+1)/7),safe=Math.ceil(q(sorted,.95));
+  // the seller can't hold less than they already own
+  const stk=Math.round(p.stock),held=Math.max(best,0,stk);
+  return{weeks,days,s0,dw,sorted,wk,cr,ideal:Math.max(best,0),best:evalS(held),naive:evalS(Math.max(naive,stk)),safe:evalS(Math.max(safe,stk)),N};
 }
 const hist=$('hist');let last=null;
 function drawHist(){
@@ -444,41 +478,68 @@ function drawHist(){
   let s=bins.map((c,i)=>`<rect x="${(m.l+i*bw+1).toFixed(1)}" y="${(m.t+ih-c/mx*ih).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${(c/mx*ih).toFixed(1)}" rx="2" fill="var(--sea)"><title>${num(lo+i*(hi-lo)/B)}–${num(lo+(i+1)*(hi-lo)/B)} units: ${(c/last.N*100).toFixed(1)}% of seasons</title></rect>`).join('');
   s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="var(--mute)"/>`;
   for(let i=0;i<=4;i++){const v=hi*i/4;s+=`<text x="${X(v)}" y="${H-10}" text-anchor="${i?i===4?'end':'middle':'start'}" font-size="12" fill="var(--mute)">${num(v)}</text>`}
-  const mark=(v,col,lab,dash,anchorTop)=>{const xx=Math.min(W-m.r,Math.max(m.l,X(v)));const right=xx>W*.6;return`<line x1="${xx}" x2="${xx}" y1="${m.t-4}" y2="${m.t+ih}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/><text x="${xx+(right?-6:6)}" y="${anchorTop}" text-anchor="${right?'end':'start'}" font-size="13" font-weight="800" fill="${col}">${lab}</text>`};
-  s+=mark(last.naive.S,'var(--brown)','Normal: '+num(last.naive.S),1,m.t+12);
-  s+=mark(last.best.S,'var(--mag)','Recommended: '+num(last.best.S),0,m.t+30);
+  const px=v=>Math.min(W-m.r,Math.max(m.l,X(v)));
+  const line=(v,col,dash)=>`<line x1="${px(v)}" x2="${px(v)}" y1="${m.t-4}" y2="${m.t+ih}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/>`;
+  const label=(v,col,lab,y)=>{const xx=px(v),right=xx>W*.6;return`<text x="${xx+(right?-6:6)}" y="${y}" text-anchor="${right?'end':'start'}" font-size="13" font-weight="800" fill="${col}" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${lab}</text>`};
+  const heldLab=(last.best.S===last.ideal?'Recommended: ':'Your stock: ')+num(last.best.S);
+  s+=line(last.naive.S,'var(--brown)',1)+line(last.best.S,'var(--mag)',0);
+  s+=label(last.naive.S,'var(--brown)','Normal: '+num(last.naive.S),m.t+12)+label(last.best.S,'var(--mag)',heldLab,m.t+30);
   hist.innerHTML=s;
 }
 const ro2=new ResizeObserver(drawHist);ro2.observe(hist);
 let planText='';
+// wipe the old plan so stale numbers never sit next to bad inputs
+function clearPlan(msg){
+  $('a-warn').textContent=msg;$('a-warn').hidden=false;
+  $('a-order').textContent='–';$('a-by').textContent='–';$('a-risk').textContent='–';
+  $('a-for').textContent='';$('a-say').textContent='';
+  $('cmp').tBodies[0].innerHTML='';$('weeks').innerHTML='';hist.innerHTML='';
+  last=null;planText='';$('copy').disabled=true;
+}
 function run(){
   const p=read();
-  store.inputs=Object.fromEntries(fields.map(f=>[f,$(f).value]));store.var=document.querySelector('input[name=var]:checked').id;store.src=p.own?'own':'mkt';save();
+  const bad=dateProblem(p.sale,p.diwali);
+  const inputs=Object.fromEntries(fields.map(f=>[f,$(f).value]));
+  if(bad){// keep the last valid dates in storage, never the rejected ones
+    const old=store.inputs||{};
+    inputs['p-sale']=old['p-sale']&&!dateProblem(old['p-sale'],old['p-diwali'])?old['p-sale']:defaults['p-sale'];
+    inputs['p-diwali']=old['p-diwali']&&!dateProblem(old['p-sale'],old['p-diwali'])?old['p-diwali']:defaults['p-diwali'];
+  }
+  store.inputs=inputs;store.var=document.querySelector('input[name=var]:checked').id;store.src=p.own?'own':'mkt';save();
   $('mkt-box').hidden=p.own;$('own-box').hidden=!p.own;
-  const warn=[];
-  if(!p.sale||!p.diwali||parseD(p.diwali)<parseD(p.sale)){$('a-warn').textContent='Diwali needs to be on or after the sale start date.';$('a-warn').hidden=false;return}
+  if(bad){clearPlan([bad,...p.notes].join(' '));return}
+  const warn=[...p.notes];
   if(p.price<=p.cost)warn.push('Your selling price is at or below cost, so every extra unit loses money. The planner suggests holding no extra stock.');
   if(p.base<=0)warn.push('Enter how many units you sell in a normal week.');
   const r=simulate(p);last=r;
-  const order=Math.max(0,r.best.S-Math.round(p.stock));
+  const stk=Math.round(p.stock),held=r.best.S;
+  const order=Math.max(0,r.ideal-stk);
   const by=new Date(r.s0);by.setDate(by.getDate()-Math.round(p.lead+p.buf));
   const today=new Date();today.setHours(0,0,0,0);
-  if(by<today)warn.push(`That order date (${fmtD(by,1)}) has already passed. Ask your supplier for faster delivery, or plan with the stock you can get in time.`);
-  $('a-for').textContent=`Plan for ${p.name} · ${r.weeks} festive weeks, ${fmtD(r.s0)} to Diwali on ${fmtD(r.dw,1)}`;
+  if(order>0&&by<today)warn.push(`That order date (${fmtD(by,1)}) has already passed. Ask your supplier for faster delivery, or plan with the stock you can get in time.`);
+  const len=r.days+1;
+  $('a-for').textContent=`Plan for ${p.name} · ${len}-day festive season, ${fmtD(r.s0)} to Diwali on ${fmtD(r.dw,1)}`;
   $('a-order').textContent=num(order);
-  $('a-by').textContent=fmtD(by);
+  $('a-by').textContent=order>0?fmtD(by):'–';
   $('a-risk').textContent=Math.round(r.best.risk*100)+'%';
   const gain=r.best.profit-r.naive.profit;
   const lossTxt=inr(p.cost*p.loss);
-  $('a-say').textContent=`Hold ${num(r.best.S)} units in total for the season (you have ${num(p.stock)}, so order ${num(order)}). Each lost sale costs you ${inr(Math.max(0,p.price-p.cost))} in profit, while each leftover unit costs about ${lossTxt}, so it pays to accept a ${Math.round(r.best.risk*100)}% chance of selling out rather than over-stocking. `+(Math.abs(gain)>=1?`Compared with stocking as if sales stayed normal (${num(r.naive.S)} units), this earns about ${inr(gain)} more on average.`:'');
+  if(order>0){
+    $('a-say').textContent=`Hold ${num(held)} units in total for the season (you have ${num(stk)}, so order ${num(order)}). Each lost sale costs you ${inr(Math.max(0,p.price-p.cost))} in profit, while each leftover unit costs about ${lossTxt}, so it pays to accept a ${Math.round(r.best.risk*100)}% chance of selling out rather than over-stocking. `+(Math.abs(gain)>=1?`Compared with stocking as if sales stayed normal (${num(r.naive.S)} units), this earns about ${inr(gain)} more on average.`:'');
+  }else{
+    const extra=stk-r.ideal;
+    const why=p.price<=p.cost?' Because your selling price is at or below cost, the ideal is to hold no extra stock at all.':'';
+    $('a-say').textContent=`You already have enough stock, so don't order more. You hold ${num(stk)} units`+(extra>0?`, which is ${num(extra)} more than the ideal level of ${num(r.ideal)} for this season.`:', which is exactly the ideal level for this season.')+why+` With ${num(held)} units, the chance of selling out is ${Math.round(r.best.risk*100)}%, with about ${num(r.best.left)} units left over on average.`;
+  }
   $('a-warn').hidden=!warn.length;$('a-warn').textContent=warn.join(' ');
+  $('copy').disabled=false;
   const rows=[['Stock as if sales stay normal',r.naive],['Recommended',r.best],['Play it safe (95% covered)',r.safe]];
   $('cmp').tBodies[0].innerHTML=rows.map(([n,v])=>`<tr class="${n==='Recommended'?'rec':''}"><td>${n}</td><td>${num(v.S)}</td><td>${Math.round(v.risk*100)}%</td><td>${num(v.left)}</td><td>${inr(v.profit)}</td></tr>`).join('');
   const qs=r.wk.map(a=>{const s=Float64Array.from(a).sort();return[q(s,.1),q(s,.5),q(s,.9)]});
   const mx=Math.max(...qs.map(v=>v[2]),1);
-  $('weeks').innerHTML=qs.map((v,w)=>{const d=new Date(r.s0);d.setDate(d.getDate()+7*w);return`<div class="wkr"><span>${w<2?'Sale':'Run-up'} · ${fmtD(d)}</span><span class="t"><i style="left:${(v[0]/mx*100).toFixed(1)}%;width:${Math.max(1,(v[2]-v[0])/mx*100).toFixed(1)}%"></i><u style="left:calc(${(v[1]/mx*100).toFixed(1)}% - 1px)"></u></span><span>${num(v[0])}–${num(v[2])} units</span></div>`}).join('');
+  $('weeks').innerHTML=qs.map((v,w)=>{const d=new Date(r.s0);d.setDate(d.getDate()+7*w);const dl=Math.min(7,len-7*w);return`<div class="wkr"><span>${w<2?'Sale':'Run-up'} · ${fmtD(d)}${dl<7?` (${dl} day${dl>1?'s':''})`:''}</span><span class="t"><i style="left:${(v[0]/mx*100).toFixed(1)}%;width:${Math.max(1,(v[2]-v[0])/mx*100).toFixed(1)}%"></i><u style="left:calc(${(v[1]/mx*100).toFixed(1)}% - 1px)"></u></span><span>${num(v[0])}–${num(v[2])} units</span></div>`}).join('');
   drawHist();
-  planText=`Festive stock plan: ${p.name}\nSeason: ${fmtD(r.s0,1)} (sale start) to ${fmtD(r.dw,1)} (Diwali), ${r.weeks} weeks\nDemand basis: ${p.own?'my own past sales':p.cat.name+' (Google Trends, 5 seasons)'}\nTotal stock to hold: ${num(r.best.S)} units\nOrder now: ${num(order)} units, by ${fmtD(by,1)}\nChance of selling out: ${Math.round(r.best.risk*100)}%\nAverage leftover: ${num(r.best.left)} units\nAverage profit: ${inr(r.best.profit)} (vs ${inr(r.naive.profit)} if stocked as if sales stayed normal)`;
+  planText=`Festive stock plan: ${p.name}\nSeason: ${fmtD(r.s0,1)} (sale start) to ${fmtD(r.dw,1)} (Diwali), ${len} days\nDemand basis: ${p.own?'my own past sales':p.cat.name+' (Google Trends, 5 seasons)'}\nTotal stock to hold: ${num(held)} units\nOrder now: `+(order>0?`${num(order)} units, by ${fmtD(by,1)}`:`nothing (you already hold ${num(stk)}, ideal level is ${num(r.ideal)})`)+`\nChance of selling out: ${Math.round(r.best.risk*100)}%\nAverage leftover: ${num(r.best.left)} units\nAverage profit: ${inr(r.best.profit)} (vs ${inr(r.naive.profit)} if stocked as if sales stayed normal)`;
 }
 let t;
 $('pform').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,150)});
